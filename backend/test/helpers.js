@@ -1,84 +1,105 @@
 "use strict";
-// Shared helpers for the black-box API tests. Each test file starts the real
-// server.js in a child process with its own temporary SQLite database, so the
-// same tests cover the app before and after internal refactoring.
-const { spawn } = require("node:child_process");
+// Shared test helpers. Each test file starts the app in-process against its
+// own freshly migrated PostgreSQL database (see test/run.mjs). External
+// services are replaced by fakes; nothing contacts Razorpay, Google,
+// Shiprocket, India Post or a mail server.
 const crypto = require("node:crypto");
-const fs = require("node:fs");
-const net = require("node:net");
-const os = require("node:os");
-const path = require("node:path");
-const sqlite3 = require("sqlite3");
+const { loadConfig } = require("../src/config");
+const { createApp, createServices } = require("../src/app");
+const { seedDemoCatalog } = require("../src/db/demo-catalog");
+const { createTestDatabase } = require("./support/database");
 
-const backendDir = path.join(__dirname, "..");
+const silentLogger = (function () {
+  const noop = function () {};
+  // TEST_LOG=1 prints warnings and errors while debugging tests.
+  const print = process.env.TEST_LOG ? function (obj, msg) { console.error("[log]", msg || "", obj && obj.err ? obj.err.stack || obj.err : obj); } : noop;
+  const logger = { trace: noop, debug: noop, info: noop, warn: print, error: print, fatal: print };
+  logger.child = function () { return logger; };
+  return logger;
+})();
 
-function freePort() {
-  return new Promise(function (resolve, reject) {
-    const server = net.createServer();
-    server.unref();
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", function () {
-      const port = server.address().port;
-      server.close(function () { resolve(port); });
-    });
-  });
+// A stand-in for the Razorpay SDK client (MOCK: no network calls).
+function createFakeRazorpay(keySecret) {
+  let counter = 0;
+  const fake = {
+    keyId: "rzp_test_fake",
+    keySecret: keySecret || "test_secret_not_real",
+    createdOrders: [],
+    paymentsByOrder: {},
+    refunds: [],
+    failNextOrderCreate: false,
+    failNextRefund: false,
+    client: {
+      orders: {
+        async create(params) {
+          if (fake.failNextOrderCreate) {
+            fake.failNextOrderCreate = false;
+            throw { statusCode: 502, error: { description: "Simulated Razorpay outage" } };
+          }
+          counter += 1;
+          const order = { id: "order_fake" + Date.now().toString(36) + counter, amount: params.amount, currency: params.currency, receipt: params.receipt };
+          fake.createdOrders.push(order);
+          return order;
+        },
+        async fetchPayments(orderId) {
+          return { items: fake.paymentsByOrder[orderId] || [] };
+        },
+      },
+      payments: {
+        async refund(paymentId, params) {
+          if (fake.failNextRefund) {
+            fake.failNextRefund = false;
+            throw { statusCode: 400, error: { description: "Simulated refund failure" } };
+          }
+          counter += 1;
+          const refund = { id: "rfnd_fake" + counter, payment_id: paymentId, amount: params.amount, status: "processed" };
+          fake.refunds.push(refund);
+          return refund;
+        },
+      },
+    },
+    signature(orderId, paymentId) {
+      return crypto.createHmac("sha256", fake.keySecret).update(orderId + "|" + paymentId).digest("hex");
+    },
+  };
+  return fake;
 }
 
-// Starts the server. `env` overrides are applied on top of a clean baseline so a
-// developer's backend/.env (dotenv never overrides set variables) cannot leak in.
-async function startServer(env) {
-  const port = await freePort();
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "upmithas-test-"));
-  const databasePath = path.join(dir, "test.db");
-  const childEnv = Object.assign({}, process.env, {
-    PORT: String(port),
-    DATABASE_PATH: databasePath,
+// Starts the app. `env` is applied over a test baseline; `options` can
+// override services (razorpay: "fake" | null | object, seed: false, ...).
+async function startServer(env, options) {
+  options = options || {};
+  const testDb = await createTestDatabase();
+  const config = loadConfig(Object.assign({
     NODE_ENV: "test",
-    RAZORPAY_KEY_ID: "",
-    RAZORPAY_KEY_SECRET: "",
-    GOOGLE_CLIENT_ID: "",
-    // Generous limits for functional tests; rate limiting has its own tests.
+    DATABASE_URL: testDb.url,
     RATE_LIMIT_MULTIPLIER: "100",
-  }, env || {});
+    PUBLIC_BASE_URL: "http://127.0.0.1",
+    APP_SECRET: "test-app-secret-test-app-secret-0123456789",
+  }, env || {}));
+  if (options.seed !== false) await seedDemoCatalog(testDb.db, { stock: options.stock });
 
-  const child = spawn(process.execPath, ["server.js"], {
-    cwd: backendDir,
-    env: childEnv,
-    stdio: ["ignore", "pipe", "pipe"],
+  const razorpay = options.razorpay === "fake" ? createFakeRazorpay(options.razorpaySecret) : options.razorpay === undefined ? null : options.razorpay;
+  const services = createServices(Object.assign({
+    config: config,
+    db: testDb.db,
+    logger: silentLogger,
+    razorpay: razorpay,
+  }, options.services || {}));
+  const app = createApp(services);
+  const server = await new Promise(function (resolve) {
+    const s = app.listen(0, "127.0.0.1", function () { resolve(s); });
   });
-  let output = "";
-  await new Promise(function (resolve, reject) {
-    const timer = setTimeout(function () {
-      reject(new Error("Server did not start in time. Output:\n" + output));
-    }, 15000);
-    function onData(chunk) {
-      output += chunk;
-      if (output.includes("available at")) {
-        clearTimeout(timer);
-        resolve();
-      }
-    }
-    child.stdout.on("data", onData);
-    child.stderr.on("data", function (chunk) { output += chunk; });
-    child.on("exit", function (code) {
-      clearTimeout(timer);
-      reject(new Error("Server exited with code " + code + ". Output:\n" + output));
-    });
-  });
-  child.removeAllListeners("exit");
-
+  const baseUrl = "http://127.0.0.1:" + server.address().port;
   return {
-    baseUrl: "http://127.0.0.1:" + port,
-    databasePath: databasePath,
-    output: function () { return output; },
+    baseUrl: baseUrl,
+    db: testDb.db,
+    services: services,
+    razorpay: razorpay,
+    config: config,
     async stop() {
-      if (child.exitCode === null) {
-        await new Promise(function (resolve) {
-          child.once("exit", resolve);
-          child.kill();
-        });
-      }
-      fs.rmSync(dir, { recursive: true, force: true });
+      await new Promise(function (resolve) { server.close(resolve); server.closeAllConnections(); });
+      await testDb.drop();
     },
   };
 }
@@ -95,7 +116,7 @@ function client(baseUrl) {
       let payload;
       if (body !== undefined) {
         headers["content-type"] = headers["content-type"] || "application/json";
-        payload = typeof body === "string" ? body : JSON.stringify(body);
+        payload = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
       }
       const response = await fetch(baseUrl + urlPath, { method: method, headers: headers, body: payload, redirect: "manual" });
       const setCookie = response.headers.get("set-cookie");
@@ -111,43 +132,9 @@ function client(baseUrl) {
     get(urlPath, headers) { return this.request("GET", urlPath, undefined, headers); },
     post(urlPath, body, headers) { return this.request("POST", urlPath, body === undefined ? {} : body, headers); },
     put(urlPath, body, headers) { return this.request("PUT", urlPath, body, headers); },
+    patch(urlPath, body, headers) { return this.request("PATCH", urlPath, body, headers); },
+    delete(urlPath, headers) { return this.request("DELETE", urlPath, undefined, headers); },
   };
-}
-
-function withDatabase(databasePath, fn) {
-  return new Promise(function (resolve, reject) {
-    const db = new sqlite3.Database(databasePath);
-    Promise.resolve(fn(db)).then(
-      function (value) { db.close(function () { resolve(value); }); },
-      function (error) { db.close(function () { reject(error); }); }
-    );
-  });
-}
-
-function dbRun(databasePath, sql, params) {
-  return withDatabase(databasePath, function (db) {
-    return new Promise(function (resolve, reject) {
-      db.run(sql, params || [], function (error) {
-        if (error) reject(error);
-        else resolve({ lastID: this.lastID, changes: this.changes });
-      });
-    });
-  });
-}
-
-function dbGet(databasePath, sql, params) {
-  return withDatabase(databasePath, function (db) {
-    return new Promise(function (resolve, reject) {
-      db.get(sql, params || [], function (error, row) {
-        if (error) reject(error);
-        else resolve(row);
-      });
-    });
-  });
-}
-
-function razorpaySignature(secret, orderId, paymentId) {
-  return crypto.createHmac("sha256", secret).update(orderId + "|" + paymentId).digest("hex");
 }
 
 const validAddress = Object.freeze({
@@ -166,12 +153,45 @@ function uniqueEmail(prefix) {
   return (prefix || "user") + "." + process.pid + "." + Date.now() + "." + emailCounter + "@example.com";
 }
 
+// Signs up a user and returns { client, user }. Optionally verifies the email
+// and sets a role directly in the database.
+async function signUp(baseUrl, db, options) {
+  options = options || {};
+  const c = client(baseUrl);
+  const email = options.email || uniqueEmail(options.prefix || "user");
+  const response = await c.post("/api/auth/signup", { name: options.name || "Test User", email: email, password: options.password || "longpassword1" });
+  if (response.status !== 201) throw new Error("Sign-up failed: " + response.text);
+  if (options.verified || options.role) await db.query("UPDATE users SET email_verified_at = now() WHERE id = $1", [response.json.user.id]);
+  if (options.role) await db.query("UPDATE users SET role = $2 WHERE id = $1", [response.json.user.id, options.role]);
+  return { client: c, user: response.json.user, email: email.toLowerCase() };
+}
+
+// Latest queued email to an address (emails are never actually sent in tests).
+async function lastEmail(db, to, template) {
+  return db.one(
+    "SELECT * FROM email_outbox WHERE to_email = $1 AND ($2::text IS NULL OR template = $2) ORDER BY id DESC LIMIT 1",
+    [to, template || null]
+  );
+}
+
+function tokenFromEmail(email, param) {
+  const match = new RegExp("[?&]" + param + "=([A-Za-z0-9_-]+)").exec(email.text_body);
+  return match && match[1];
+}
+
+async function stockOf(db, sku) {
+  return db.one("SELECT i.on_hand, i.reserved FROM inventory i JOIN product_variants v ON v.id = i.variant_id WHERE v.sku = $1", [sku]);
+}
+
 module.exports = {
   startServer,
   client,
-  dbRun,
-  dbGet,
-  razorpaySignature,
+  createFakeRazorpay,
   validAddress,
   uniqueEmail,
+  signUp,
+  lastEmail,
+  tokenFromEmail,
+  stockOf,
+  silentLogger,
 };

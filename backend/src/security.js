@@ -80,8 +80,44 @@ function createRateLimits(config) {
     signup: limiter({ windowMs: 60 * 60 * 1000, limit: 10 }),
     wholesale: limiter({ windowMs: 60 * 60 * 1000, limit: 10 }),
     postalLookup: limiter({ windowMs: 10 * 60 * 1000, limit: 60 }),
-    checkout: limiter({ windowMs: 15 * 60 * 1000, limit: 30 }),
+    checkout: limiter({ windowMs: 15 * 60 * 1000, limit: 60 }),
+    // Emails sent on request (password reset, verification resend).
+    emailRequests: limiter({ windowMs: 60 * 60 * 1000, limit: 5 }),
+    // Single-use token submissions (verify email, reset password).
+    tokens: limiter({ windowMs: 15 * 60 * 1000, limit: 20 }),
+    orderLookup: limiter({ windowMs: 15 * 60 * 1000, limit: 120 }),
+    admin: limiter({ windowMs: 15 * 60 * 1000, limit: 1500 }),
   };
 }
 
 module.exports = { securityHeaders, createRateLimits };
+
+// Cross-origin protection for the API. Browsers send an Origin header on
+// cross-site requests; state-changing requests from origins other than this
+// site (or CORS_ORIGINS) are refused, which blocks CSRF even if a browser
+// ignored SameSite cookies. Allowed extra origins get CORS headers.
+function originGuard(config) {
+  const allowed = new Set([config.publicBaseUrl].concat(config.corsOrigins));
+  return function (request, response, next) {
+    const origin = request.get("origin");
+    const ownOrigin = request.protocol + "://" + request.get("host");
+    const isAllowed = !origin || origin === ownOrigin || allowed.has(origin);
+    if (origin && isAllowed && origin !== ownOrigin) {
+      response.set("Access-Control-Allow-Origin", origin);
+      response.set("Access-Control-Allow-Credentials", "true");
+      response.set("Vary", "Origin");
+      if (request.method === "OPTIONS") {
+        response.set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE");
+        response.set("Access-Control-Allow-Headers", "Content-Type");
+        response.set("Access-Control-Max-Age", "600");
+        return response.status(204).end();
+      }
+    }
+    if (!isAllowed && !["GET", "HEAD"].includes(request.method)) {
+      return response.status(403).json({ error: "Cross-origin requests are not allowed." });
+    }
+    next();
+  };
+}
+
+module.exports.originGuard = originGuard;

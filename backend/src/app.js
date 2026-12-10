@@ -1,18 +1,23 @@
 "use strict";
+const crypto = require("node:crypto");
 const express = require("express");
 const { createAuth } = require("./auth");
-const { listProducts } = require("./catalog");
 const { createRazorpayGateway } = require("./payments/razorpay");
-const { securityHeaders, createRateLimits } = require("./security");
+const { securityHeaders, createRateLimits, originGuard } = require("./security");
+const { createSettings } = require("./services/settings");
+const { createNotifier } = require("./services/notifications");
+const addresses = require("./services/addresses");
 const { authRoutes } = require("./routes/auth");
 const { accountRoutes } = require("./routes/account");
+const { catalogRoutes } = require("./routes/catalog");
 const { postalRoutes } = require("./routes/postal");
 const { wholesaleRoutes } = require("./routes/wholesale");
 const { orderRoutes } = require("./routes/orders");
+const { webhookRoutes } = require("./routes/webhooks");
 
 // Converts errors that escape route handlers (for example malformed JSON) into
 // JSON responses without exposing stack traces.
-function apiErrorHandler(error, _request, response, next) {
+function apiErrorHandler(error, request, response, next) {
   if (response.headersSent) return next(error);
   if (error.type === "entity.parse.failed") {
     return response.status(400).json({ error: "The request body is not valid JSON." });
@@ -23,44 +28,84 @@ function apiErrorHandler(error, _request, response, next) {
   if (error.status >= 400 && error.status < 500) {
     return response.status(error.status).json({ error: "The request could not be processed." });
   }
-  console.error("Unhandled request error:", error.message);
+  (request.log || console).error({ err: error }, "Unhandled request error");
   response.status(500).json({ error: "Something went wrong. Please try again." });
 }
 
-// Builds the Express application. `db` must already be initialized.
-function createApp(deps) {
-  const config = deps.config;
-  const db = deps.db;
-  const auth = deps.auth || createAuth(db, config);
-  const routeDeps = {
-    db: db,
-    config: config,
-    auth: auth,
-    limits: deps.limits || createRateLimits(config),
-    verifyGoogleCredential: deps.verifyGoogleCredential,
-    razorpay: deps.razorpay !== undefined ? deps.razorpay : createRazorpayGateway(config.razorpay),
+// Logs one line per API request (no bodies, cookies or query strings).
+function requestLogger(logger) {
+  return function (request, response, next) {
+    const started = process.hrtime.bigint();
+    const requestId = crypto.randomUUID();
+    request.log = logger.child({ requestId: requestId });
+    response.set("X-Request-Id", requestId);
+    response.on("finish", function () {
+      const ms = Number(process.hrtime.bigint() - started) / 1e6;
+      const level = response.statusCode >= 500 ? "error" : response.statusCode >= 400 ? "warn" : "info";
+      request.log[level]({ method: request.method, path: request.baseUrl + request.path, status: response.statusCode, ms: Math.round(ms) }, "request");
+    });
+    next();
   };
+}
+
+// Builds every shared service from configuration; tests may override any of them.
+function createServices(deps) {
+  const config = deps.config;
+  const services = Object.assign({}, deps);
+  services.settings = deps.settings || createSettings(deps.db);
+  services.auth = deps.auth || createAuth(deps.db, config);
+  services.limits = deps.limits || createRateLimits(config);
+  services.razorpay = deps.razorpay !== undefined ? deps.razorpay : createRazorpayGateway(config.razorpay);
+  services.addresses = addresses;
+  services.notify = deps.notify || createNotifier(services);
+  return services;
+}
+
+// Builds the Express application. The database must already be migrated.
+function createApp(deps) {
+  const services = deps.settings && deps.notify && deps.auth ? deps : createServices(deps);
+  const config = services.config;
+  const logger = services.logger;
 
   const app = express();
+  app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
   app.use(securityHeaders(config));
-  app.use(express.json({ limit: "16kb" }));
 
-  app.use("/api/auth", authRoutes(routeDeps));
-  app.use("/api/account", accountRoutes(routeDeps));
-  app.get("/api/products", function (_request, response) {
-    response.json({ products: listProducts() });
+  // Health checks for the hosting platform: liveness and database readiness.
+  app.get("/healthz", function (_request, response) {
+    response.json({ status: "ok" });
   });
-  app.use("/api/postal-codes", postalRoutes(routeDeps));
-  app.use("/api/wholesale", wholesaleRoutes(routeDeps));
-  app.use("/api/orders", orderRoutes(routeDeps));
+  app.get("/readyz", async function (_request, response) {
+    try {
+      await services.db.ping();
+      response.json({ status: "ok" });
+    } catch (_error) {
+      response.status(503).json({ status: "unavailable" });
+    }
+  });
+
+  if (logger) app.use("/api", requestLogger(logger));
+  // Webhooks need the raw body for signature checks, so they come before the
+  // JSON parser, and they are server-to-server (no Origin check).
+  app.use("/api/webhooks", webhookRoutes(services));
+  app.use("/api", originGuard(config));
+  app.use(express.json({ limit: "32kb" }));
+
+  app.use("/api/auth", authRoutes(services));
+  app.use("/api/account", accountRoutes(services));
+  app.use("/api", catalogRoutes(services));
+  app.use("/api/postal-codes", postalRoutes(services));
+  app.use("/api/wholesale", wholesaleRoutes(services));
+  app.use("/api/orders", orderRoutes(services));
+  if (services.extraRoutes) services.extraRoutes(app, services);
   app.use("/api", function (_request, response) {
     response.status(404).json({ error: "Not found." });
   });
   app.use("/api", apiErrorHandler);
 
-  app.use(express.static(config.frontendDirectory));
+  app.use(express.static(config.frontendDirectory, { extensions: ["html"] }));
   return app;
 }
 
-module.exports = { createApp };
+module.exports = { createApp, createServices };

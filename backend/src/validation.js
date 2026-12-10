@@ -3,7 +3,10 @@ const { RequestError } = require("./errors");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^\+?[0-9 ()-]{10,16}$/;
-const postalCodePattern = /^[0-9]{6}$/;
+// Indian PIN codes never start with 0.
+const postalCodePattern = /^[1-9][0-9]{5}$/;
+// GSTIN format: state code, PAN, entity number, "Z", check character.
+const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -66,6 +69,7 @@ module.exports = {
   emailPattern,
   phonePattern,
   postalCodePattern,
+  gstinPattern,
   isPlainObject,
   requireObject,
   requireText,

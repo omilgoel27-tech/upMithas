@@ -38,7 +38,7 @@ describe("security headers and API errors", function () {
     assert.deepEqual(malformed.json, { error: "The request body is not valid JSON." });
     assert.doesNotMatch(malformed.text, /at |node_modules/);
 
-    const large = await c.post("/api/wholesale", { message: "x".repeat(20000) });
+    const large = await c.post("/api/wholesale", { message: "x".repeat(40000) });
     assert.equal(large.status, 413);
     assert.deepEqual(large.json, { error: "The request is too large." });
   });
@@ -101,7 +101,12 @@ describe("rate limits", function () {
 
 describe("production mode", function () {
   let server;
-  before(async function () { server = await startServer({ NODE_ENV: "production", RATE_LIMIT_MULTIPLIER: "100" }); });
+  before(async function () {
+    server = await startServer({
+      NODE_ENV: "production", RATE_LIMIT_MULTIPLIER: "100", PUBLIC_BASE_URL: "https://shop.example.test",
+      EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example.test", EMAIL_FROM: "shop@example.test",
+    });
+  });
   after(async function () { if (server) await server.stop(); });
 
   it("sets Secure session cookies and HSTS", async function () {

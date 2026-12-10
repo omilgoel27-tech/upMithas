@@ -1,41 +1,59 @@
 # UP Mithas
 
-The static storefront lives in `frontend/`. The Express API, Razorpay integration,
-and SQLite checkout-order database live in `backend/`.
+Online shop for UP Mithas jaggery and sweets: retail, wholesale and business
+customers across India.
+
+- `frontend/`: static HTML, CSS and JavaScript pages.
+- `backend/`: Node.js + Express API and PostgreSQL database.
+
+Payments use Razorpay (test mode until approved), cash on delivery, and bank
+transfer for approved wholesale orders. Shipping goes through a provider
+interface. It currently uses a mock; Shiprocket is ready to plug in once approved.
+
+## Requirements
+
+- Node.js 22 or 24 (see `.nvmrc`).
+- PostgreSQL 15 or newer with UTF8 encoding. For local development,
+  `npm run db:dev` runs a private PostgreSQL inside the project (nothing to install).
 
 ## Run locally
 
-1. Install the backend dependencies: `cd backend` then `npm install`.
-2. Copy `backend/.env.example` to `backend/.env`. Set your Razorpay test key ID
-   and secret to enable checkout. To enable Google sign-in, set
-   `GOOGLE_CLIENT_ID` to a Google OAuth web-client ID and add
-   `http://localhost:3000` as an authorized JavaScript origin in Google Cloud.
-   Email and password sign-in works without Google credentials.
-3. Start the site and API from `backend/` with `npm start`.
-4. Open `http://localhost:3000`.
+From `backend/`:
+
+1. `npm install`
+2. `npm run db:dev`. Leave it running; it prints the `DATABASE_URL`.
+3. Copy `.env.example` to `.env` and adjust it if needed. The defaults work with
+   `db:dev`. Emails are only logged, and shipping is mocked.
+4. `npm run seed:demo` loads the three demo products with demo stock
+   (development only).
+5. `npm start`, then open `http://localhost:3000`.
+
+To enable checkout payments locally, set Razorpay **test** keys in `.env`.
+Without keys, online payment reports "not configured". COD is off until it is
+switched on in the business settings.
+
+### Useful commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs all tests against a temporary PostgreSQL |
+| `npm run migrate` | Applies pending database migrations (also done at startup) |
+| `npm run create-admin -- you@example.com admin` | Gives an existing, verified account the `admin` or `staff` role |
 
 ## Tests
 
-From `backend/`, run `npm test`. The tests start the real server with a temporary
-database and never contact Razorpay, Google or the PIN lookup service.
+`npm test` starts a temporary PostgreSQL and gives each test file its own
+database. It never contacts Razorpay, Google, Shiprocket, India Post or a mail
+server: those are replaced by local fakes. To use an existing server instead,
+set `TEST_DATABASE_URL`. `TEST_LOG=1` prints server errors while debugging.
 
 ## Code layout
 
-`backend/server.js` starts the app. Configuration, database, sessions, catalogue,
-validation, security (headers and rate limits) and each group of API routes live
-in `backend/src/`.
-
-The checkout validates product prices on the server and stores pending and paid
-orders, including delivery and billing addresses, in `backend/data/orders.db`.
-Customer accounts, hashed passwords, profile details, and account sessions are
-stored in the same SQLite database. Passwords are never stored in plain text.
-Signed-in checkout orders are linked to the account; guest checkout remains
-available. Orders created before account support are not automatically linked
-to customer accounts.
-Entering a six-digit Indian PIN code looks up its city/district and state / UT;
-the results remain editable, and the state / UT can also be selected manually.
-The backend retrieves city/district suggestions from `api.postalpincode.in`.
-The order total currently reflects product prices only; shipping fees are not
-configured. Use Razorpay test credentials while validating the integration and
-deploy over HTTPS before accepting live payments. Do not commit `.env` or the
-database.
+| Path | Contents |
+|---|---|
+| `backend/server.js` | Starts the app: config check, migrations, HTTP server, background jobs, graceful shutdown |
+| `backend/migrations/` | SQL migrations, applied in order. Never edit one that has been deployed. |
+| `backend/src/services/` | Business logic: catalogue, inventory, orders, settings, email, notifications |
+| `backend/src/routes/` | HTTP API routes |
+| `backend/src/jobs.js` | Background jobs: payment expiry, email sending, session cleanup |
+| `docs/WORKLOG.md` | Decisions, progress and the list of business details still needed |

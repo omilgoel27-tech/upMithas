@@ -2,7 +2,7 @@
 // Regression tests for behaviour that existed at baseline c706968.
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { startServer, client, dbRun, validAddress, uniqueEmail } = require("./helpers");
+const { startServer, client, validAddress, uniqueEmail } = require("./helpers");
 
 let server;
 before(async function () { server = await startServer(); });
@@ -30,7 +30,7 @@ describe("static site", function () {
 });
 
 describe("catalogue", function () {
-  it("lists products with variants and server prices", async function () {
+  it("lists products from the database with variants and server prices", async function () {
     const response = await client(server.baseUrl).get("/api/products");
     assert.equal(response.status, 200);
     const names = response.json.products.map(function (product) { return product.name; });
@@ -123,37 +123,35 @@ describe("customer accounts", function () {
     const update = await c.put("/api/auth/profile", {
       name: "Ravi Kumar", phone: "+91 98765 43210", address: "1 Road", city: "Kanpur", state: "Uttar Pradesh", postalCode: "208001",
     });
-    assert.equal(update.status, 200);
+    assert.equal(update.status, 200, update.text);
+    const u = update.json.user;
     assert.deepEqual(
-      Object.assign({}, update.json.user, { id: 0, email: "" }),
-      { id: 0, email: "", name: "Ravi Kumar", phone: "+91 98765 43210", address: "1 Road", city: "Kanpur", state: "Uttar Pradesh", postalCode: "208001" }
+      [u.name, u.phone, u.address, u.city, u.state, u.postalCode],
+      ["Ravi Kumar", "+91 98765 43210", "1 Road", "Kanpur", "Uttar Pradesh", "208001"]
     );
   });
 
   it("lists only the signed-in customer's orders", async function () {
     assert.equal((await client(server.baseUrl).get("/api/account/orders")).status, 401);
+    await server.db.query("INSERT INTO settings (key, value) VALUES ('checkout', '{\"codEnabled\": true}') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value");
 
     const c = client(server.baseUrl);
-    const signup = await c.post("/api/auth/signup", { name: "Meera", email: uniqueEmail(), password: "longpassword1" });
+    await c.post("/api/auth/signup", { name: "Meera", email: uniqueEmail(), password: "longpassword1" });
     assert.deepEqual((await c.get("/api/account/orders")).json, { orders: [] });
 
-    const items = [{ name: "Desi Khand", size: "1kg", qty: 2, unitPrice: 160 }];
-    const address = JSON.stringify(validAddress);
-    await dbRun(server.databasePath,
-      `INSERT INTO checkout_orders (razorpay_order_id, user_id, amount_paise, currency, status, items, delivery_address, billing_address)
-       VALUES (?, ?, 32000, 'INR', 'created', ?, ?, ?)`,
-      ["order_mine_" + signup.json.user.id, signup.json.user.id, JSON.stringify(items), address, address]);
-    await dbRun(server.databasePath,
-      `INSERT INTO checkout_orders (razorpay_order_id, user_id, amount_paise, currency, status, items, delivery_address, billing_address)
-       VALUES (?, NULL, 16000, 'INR', 'created', ?, ?, ?)`,
-      ["order_guest_" + signup.json.user.id, JSON.stringify(items), address, address]);
+    const items = [{ name: "Desi Khand", size: "1kg", qty: 2 }];
+    const mine = await c.post("/api/orders/create", { items: items, deliveryAddress: validAddress, billingAddress: validAddress, paymentMethod: "cod" });
+    assert.equal(mine.status, 201, mine.text);
+    const guest = await client(server.baseUrl).post("/api/orders/create", { items: items, deliveryAddress: validAddress, billingAddress: validAddress, paymentMethod: "cod" });
+    assert.equal(guest.status, 201);
 
     const orders = (await c.get("/api/account/orders")).json.orders;
     assert.equal(orders.length, 1);
-    assert.equal(orders[0].orderId, "order_mine_" + signup.json.user.id);
+    assert.equal(orders[0].orderId, mine.json.orderNumber);
     assert.equal(orders[0].amount, 32000);
-    assert.equal(orders[0].status, "created");
-    assert.deepEqual(orders[0].items, items);
+    assert.equal(orders[0].status, "confirmed");
+    assert.equal(orders[0].paymentMethod, "cod");
+    assert.deepEqual(orders[0].items.map(function (i) { return [i.name, i.size, i.qty]; }), [["Desi Khand", "1kg", 2]]);
   });
 });
 
@@ -189,7 +187,7 @@ describe("PIN code lookup", function () {
 describe("checkout without payment credentials", function () {
   const items = [{ name: "Desi Khand", size: "1kg", qty: 2 }];
 
-  it("validates the cart and addresses before anything else", async function () {
+  it("validates the cart and addresses before contacting the payment provider", async function () {
     const c = client(server.baseUrl);
     const cases = [
       { items: [], deliveryAddress: validAddress, billingAddress: validAddress },
