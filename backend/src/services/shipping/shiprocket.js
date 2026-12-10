@@ -4,13 +4,16 @@ const { mapCourierStatus } = require("./status");
 
 // Shiprocket adapter.
 //
-// VERIFICATION STATUS: endpoint paths, Bearer-token login (token valid 10 days)
-// and the need for a separate "API user" are confirmed from Shiprocket's help
-// articles. Request/response FIELD NAMES below follow Shiprocket's published
-// API reference as commonly documented but have NOT been verified against a
-// live account (the reference could not be read automatically). They must be
-// checked with test credentials before SHIPPING_PROVIDER=shiprocket is used.
-// Parsing is defensive: missing fields produce clear errors, not bad data.
+// VERIFICATION STATUS (2026-12-10): endpoints, request fields and response
+// fields below were compared with Shiprocket's official API reference
+// (apidocs.shiprocket.in, rendered in a browser): login, serviceability
+// (pickup_postcode, delivery_postcode, weight in kg, cod; couriers with
+// freight_charge, cod, estimated_delivery_days), adhoc order fields, AWB
+// assignment (response.data.awb_code), pickup, label (label_url), tracking
+// (tracking_data.shipment_track / shipment_track_activities / track_url),
+// cancel ({ ids }) and tracking webhooks (x-api-key, awb, current_status,
+// scans). NOT shown in the reference: the login response field ("token" is
+// assumed). Nothing has been run against a real Shiprocket account yet.
 function createShiprocketProvider(options) {
   const baseUrl = options.baseUrl;
   const fetchImpl = options.fetch || fetch;
@@ -83,7 +86,8 @@ function createShiprocketProvider(options) {
       }
       const couriers = (body.data && body.data.available_courier_companies) || [];
       if (!couriers.length) return { serviceable: false, codAvailable: false, estimatedDays: null, courierName: "" };
-      const best = couriers.slice().sort(function (a, b) { return Number(a.rate) - Number(b.rate); })[0];
+      const price = function (c) { return Number(c.freight_charge !== undefined ? c.freight_charge : c.rate); };
+      const best = couriers.slice().sort(function (a, b) { return price(a) - price(b); })[0];
       return {
         serviceable: true,
         codAvailable: couriers.some(function (c) { return Number(c.cod) === 1; }),
@@ -99,7 +103,8 @@ function createShiprocketProvider(options) {
       const shipName = splitName(ship.name);
       const created = await call("POST", "/orders/create/adhoc", {
         order_id: request.orderNumber,
-        order_date: new Date(request.orderDate).toISOString().slice(0, 16).replace("T", " "),
+        // "YYYY-MM-DD HH:mm" in Indian time.
+        order_date: new Date(new Date(request.orderDate).getTime() + 330 * 60 * 1000).toISOString().slice(0, 16).replace("T", " "),
         pickup_location: options.pickupLocation,
         billing_customer_name: billName.first,
         billing_last_name: billName.last,

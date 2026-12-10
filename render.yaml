@@ -4,16 +4,17 @@
 # PREPARED ONLY. Nothing is created until someone applies this Blueprint in the
 # Render dashboard, which needs the owner's approval (it starts paid resources).
 #
+# Checked against https://render.com/docs/blueprint-spec and its JSON schema
+# (https://render.com/schema/render.yaml.json) on 2026-12-10.
+#
 # Before applying:
-# - Check the plan names below against the dashboard. Render's pricing page lists
-#   compute as "0.5c-512mb" etc. and the Blueprint plan keys may differ.
 # - Merge feature/production-readiness into the deploy branch, or change `branch`.
 # - Secrets marked `sync: false` are entered in the dashboard, never in this file.
 
 databases:
   - name: upmithas-db
     region: singapore
-    plan: basic-256mb            # VERIFY name; pricing page: 0.1c-256mb, $6/month
+    plan: 0.1c-256mb             # 0.1 CPU / 256 MB, $6/month (also Render's default)
     postgresMajorVersion: "17"   # tests run on PostgreSQL 17
     databaseName: upmithas
     user: upmithas
@@ -26,9 +27,9 @@ services:
     name: upmithas
     runtime: node
     region: singapore
-    plan: starter                # VERIFY name; pricing page: 0.5c-512mb, $7/month
+    plan: 0.5c-512mb             # 0.5 CPU / 512 MB, $7/month
     branch: main
-    autoDeploy: false            # deploy manually after review
+    autoDeployTrigger: "off"     # deploy manually after review (replaces deprecated autoDeploy)
     # The repo root holds backend/ and frontend/; the server serves both.
     # Node version comes from .nvmrc (22). Dev dependencies are not installed.
     buildCommand: npm ci --prefix backend --omit=dev

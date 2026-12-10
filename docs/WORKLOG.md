@@ -164,3 +164,42 @@ A startup migration on an old-schema database (no `user_id` column) was verified
 - **Architecture unchanged:** one web service serves frontend and API; one database.
 - **Tests:** 129 pass (one new caching test).
 - **Decision:** native Node runtime rather than Docker on Render. It is simpler, reads `.nvmrc` and needs no image build. The Dockerfile stays as a portable alternative and is still unbuilt.
+
+## 2026-12-10: Pre-launch QA (no hosting, purchases or live credentials)
+
+**Browser testing:**
+- Playwright 1.65 with Chromium (dev dependency). The harness (`backend/e2e/global-setup.js`) runs embedded PostgreSQL and the real app in-process. Razorpay is MOCKED: a server fake plus a stand-in checkout script that signs like Razorpay.
+- **39 browser tests pass** (`npm run test:e2e`):
+  - sign-up, email verification, login, password reset
+  - browsing, filters, search and the new product page
+  - cart quantities and addresses
+  - PIN code checks (unserviceable, no COD)
+  - COD checkout with a saved address
+  - online payment: pay, dismiss and retry, cancel unpaid
+  - wholesale: enquiry, admin quotation, bank-transfer acceptance with UTR, admin verification, mock shipment through to delivery
+  - a quotation paid online
+  - role permissions for customer, staff and admin
+  - stock adjustment, settings and policies shown on the site
+  - layout and JavaScript errors on 8 pages, desktop and mobile
+  - checkout and admin pages on mobile
+- One early run had a single failure that did not reproduce on 3 later runs. It coincided with slow CDN loading (5.2 minutes against about 1 minute normally).
+
+**Bugs fixed:**
+- `frontend/admin.js`: a slow response from a previously opened admin tab could overwrite the current tab. Found from screenshots; each tab now renders into its own container. Covered by a browser test.
+- 5 storefront pages (`index`, `shop`, `wholesale`, `heritage`, `product`): on mobile, checkout content showed below the sticky order buttons.
+- `frontend/product.js`: the heading used undefined style classes.
+- `backend/src/services/shipping/shiprocket.js`: courier price is `freight_charge` (per the official reference), not `rate`; the order date is now sent in Indian time.
+- `backend/src/app.js`: the shipping webhook returns 200 even when processing fails (Shiprocket requires it; the polling job recovers).
+- `render.yaml`: plan IDs changed to `0.5c-512mb` and `0.1c-256mb`; `autoDeployTrigger: "off"` replaces the deprecated `autoDeploy`.
+
+**Added:**
+- `frontend/product.html` and `product.js` (product details page)
+- `backend/e2e/*`, `backend/playwright.config.js`
+- `backend/test/email.test.js` (SMTP delivery and retries against a local receiver)
+
+**Integration checks against official docs:**
+- **Razorpay:** all points match our implementation.
+- **Shiprocket:** the reference was read by rendering apidocs.shiprocket.in in Chromium. Field names match, except the courier price (fixed). The login response field is not documented. Webhook rules: the token arrives in `x-api-key`; the URL must not contain "shiprocket", "kartrocket", "sr" or "kr"; the endpoint must return 200.
+- **Render:** the Blueprint was checked field by field against render.com/schema/render.yaml.json. A full validator run (`npx ajv-cli`) was blocked by the session's permission policy.
+
+**Tests:** 131 automated and 39 browser, all passing.

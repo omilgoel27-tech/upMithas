@@ -145,8 +145,8 @@ describe("Shiprocket adapter against a local stub (UNVERIFIED field names)", fun
           const q = new URL("http://x" + request.url).searchParams;
           if (q.get("delivery_postcode") === "744301") return send(404, { message: "No courier available" });
           return send(200, { data: { available_courier_companies: [
-            { courier_name: "Fast", rate: 90, cod: 0, estimated_delivery_days: "2" },
-            { courier_name: "Cheap", rate: 60, cod: 1, estimated_delivery_days: "5" },
+            { courier_name: "Fast", freight_charge: 90, cod: 0, estimated_delivery_days: "2" },
+            { courier_name: "Cheap", freight_charge: 60, cod: 1, estimated_delivery_days: "5" },
           ] } });
         }
         if (path === "/orders/create/adhoc") return send(200, { order_id: 111, shipment_id: 222, status: "NEW" });
@@ -202,6 +202,7 @@ describe("Shiprocket adapter against a local stub (UNVERIFIED field names)", fun
     assert.equal(order.sub_total, 320);
     assert.equal(order.weight, 2.15);
     assert.equal(order.billing_phone, "9876543210");
+    assert.equal(order.order_date, "2026-12-10 11:00", "Indian time");
     assert.equal(order.order_items[0].selling_price, 160);
   });
 

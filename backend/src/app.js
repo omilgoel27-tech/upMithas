@@ -109,8 +109,10 @@ function createApp(deps) {
       const outcome = await shipments.applyTrackingUpdate(services, shipment, update);
       response.json({ status: "processed", changed: outcome.changed });
     } catch (error) {
+      // Shiprocket expects only 200 responses; the tracking poll job picks up
+      // anything that failed here.
       (request.log || console).error({ err: error }, "Shipping webhook failed");
-      response.status(500).json({ error: "Processing failed." });
+      response.json({ status: "error" });
     }
   });
   app.use("/api", originGuard(config));
