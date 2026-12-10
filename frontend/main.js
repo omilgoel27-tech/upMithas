@@ -638,7 +638,11 @@
 
     var body = el("div", "p-6 flex flex-col flex-grow text-center");
     if (product.categoryName) body.appendChild(el("p", "text-xs uppercase tracking-wider text-on-surface-variant mb-1", product.categoryName));
-    body.appendChild(el("h3", "font-headline-sm text-headline-sm text-primary mb-2", product.name));
+    var title = el("h3", "font-headline-sm text-headline-sm text-primary mb-2");
+    var titleLink = el("a", "hover:text-secondary", product.name);
+    titleLink.href = "product.html?slug=" + encodeURIComponent(product.slug);
+    title.appendChild(titleLink);
+    body.appendChild(title);
     if (product.shortDescription) body.appendChild(el("p", "text-sm text-on-surface-variant mb-4 flex-grow", product.shortDescription));
 
     var first = product.variants.find(function (v) { return v.inStock; }) || product.variants[0];

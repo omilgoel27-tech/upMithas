@@ -3,7 +3,11 @@
   // Admin panel. The server enforces every permission; this page only hides
   // actions the signed-in role cannot use. All values are rendered as text.
 
-  var view = document.getElementById("admin-view");
+  // Each page renders into its own container ("mount"). Every page function
+  // captures the mount that was current when it started, so a slow response
+  // from a page the user has already left cannot overwrite the new page.
+  var root = document.getElementById("admin-view");
+  var mount = root;
   var me = null;
   var isAdmin = false;
 
@@ -93,13 +97,16 @@
     document.querySelectorAll("#admin-tabs a").forEach(function (a) {
       a.className = "px-3 py-1 rounded " + (a.getAttribute("data-tab") === parts[0] ? "bg-white text-primary" : "hover:bg-white/20");
     });
-    view.replaceChildren(el("p", { text: "Loading..." }));
+    mount = el("div");
+    root.replaceChildren(mount);
+    mount.appendChild(el("p", { text: "Loading..." }));
     var pages = { dashboard: dashboard, orders: parts[1] ? function () { orderDetail(decodeURIComponent(parts[1])); } : orders, products: products, enquiries: wholesale, customers: customers, settings: settings };
     (pages[parts[0]] || dashboard)();
   }
 
   /* ---------- dashboard ---------- */
   function dashboard() {
+    var view = mount;
     api("GET", "/api/admin/dashboard").then(function (data) {
       var c = data.counts;
       var tiles = [
@@ -128,6 +135,7 @@
   /* ---------- orders ---------- */
   var orderFilter = "";
   function orders() {
+    var view = mount;
     var search = input("q", "", { placeholder: "Order number, email, phone or name" });
     var status = el("select", { class: "rounded border border-outline/50 p-2 text-sm" }, [["", "All"], ["attention", "Needs attention"], ["pending_payment", "Awaiting payment"], ["confirmed", "Confirmed"], ["processing", "Processing"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]].map(function (o) {
       return el("option", { value: o[0], text: o[1] });
@@ -151,6 +159,7 @@
   }
 
   function orderDetail(orderNumber) {
+    var view = mount;
     api("GET", "/api/admin/orders/" + encodeURIComponent(orderNumber)).then(function (data) {
       var o = data.order;
       var base = "/api/admin/orders/" + encodeURIComponent(o.order_number);
@@ -252,6 +261,7 @@
 
   /* ---------- products and stock ---------- */
   function products() {
+    var view = mount;
     Promise.all([api("GET", "/api/admin/products"), api("GET", "/api/admin/categories")]).then(function (results) {
       var list = results[0].products;
       var categories = results[1].categories;
@@ -375,6 +385,7 @@
   }
 
   function editVariant(v) {
+    var view = mount;
     var form = el("form", { class: "grid md:grid-cols-3 gap-3" }, variantFields(v).concat([
       el("div", { class: "flex gap-2" }, [el("button", { class: "bg-primary text-white rounded px-4 py-2 text-sm", text: "Save" }), button("Back", products, "border border-primary/40 rounded px-4 py-2 text-sm")]),
     ]));
@@ -387,6 +398,7 @@
 
   /* ---------- wholesale ---------- */
   function wholesale() {
+    var view = mount;
     Promise.all([api("GET", "/api/admin/enquiries"), api("GET", "/api/admin/quotations")]).then(function (results) {
       var enquiries = results[0].enquiries;
       var quotes = results[1].quotations;
@@ -425,6 +437,7 @@
   }
 
   function quoteEditor(quote, items) {
+    var view = mount;
     items = items || [];
     var lines = el("div", { class: "space-y-2" });
     function addLine(item) {
@@ -476,6 +489,7 @@
 
   /* ---------- customers ---------- */
   function customers() {
+    var view = mount;
     var search = input("q", "", { placeholder: "Email, name or phone" });
     var results = el("div");
     function load() {
@@ -509,6 +523,7 @@
     notifications: "Notifications", policies: "Policies shown on the website (written or approved by you)",
   };
   function settings() {
+    var view = mount;
     api("GET", "/api/admin/settings").then(function (data) {
       var children = [];
       if (data.missingBusinessDetails.length) children.push(el("p", { class: "mb-4 text-sm text-red-700", text: "Still needed before launch: " + data.missingBusinessDetails.join(", ") }));
@@ -549,7 +564,7 @@
   /* ---------- start ---------- */
   api("GET", "/api/auth/me").then(function (data) {
     if (!data.user || (data.user.role !== "admin" && data.user.role !== "staff")) {
-      view.replaceChildren(el("p", {}, ["This page is for UP Mithas staff. ", el("a", { href: "account.html", class: "underline", text: "Sign in with a staff account" })]));
+      root.replaceChildren(el("p", {}, ["This page is for UP Mithas staff. ", el("a", { href: "account.html", class: "underline", text: "Sign in with a staff account" })]));
       return;
     }
     me = data.user;

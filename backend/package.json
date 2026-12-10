@@ -10,7 +10,8 @@
     "db:dev": "node scripts/dev-db.mjs",
     "migrate": "node scripts/migrate.js",
     "seed:demo": "node scripts/seed-demo.js",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
@@ -24,6 +25,7 @@
     "razorpay": "^2.9.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "embedded-postgres": "17.12.0-beta.19",
     "jsdom": "^29.1.1"
   },

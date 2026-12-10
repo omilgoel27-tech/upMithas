@@ -5,3 +5,5 @@ backend/data/
 backend/node_modules/
 backend/.dev-postgres/
 *.log
+backend/test-results/
+backend/playwright-report/

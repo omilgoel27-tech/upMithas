@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Product - UP Mithas</title>
+<meta name="description" content="Pure, unrefined, and traditionally crafted jaggery products directly from our ancestral farm to your table."/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "error": "#ba1a1a", "inverse-on-surface": "#f4f0eb", "surface-tint": "#885037",
+          "outline": "#85736d", "surface-bright": "#fdf9f4", "on-error-container": "#93000a",
+          "secondary-fixed": "#ffddb9", "on-tertiary": "#ffffff", "surface-container-high": "#ebe8e3",
+          "surface-container-low": "#f7f3ee", "on-secondary-container": "#6f4300", "on-primary-fixed-variant": "#6b3922",
+          "secondary-container": "#fcae4a", "on-primary-fixed": "#351000", "inverse-primary": "#feb696",
+          "on-tertiary-fixed": "#141f00", "on-secondary-fixed-variant": "#663e00", "error-container": "#ffdad6",
+          "surface-variant": "#e6e2dd", "surface-container": "#f1ede8", "primary": "#421904",
+          "on-primary-container": "#d99577", "primary-container": "#5d2e17", "tertiary-container": "#2f4008",
+          "surface-dim": "#ddd9d5", "secondary-fixed-dim": "#ffb963", "on-surface": "#1c1c19",
+          "primary-fixed-dim": "#feb696", "primary-fixed": "#ffdbcc", "surface": "#fdf9f4",
+          "inverse-surface": "#31302d", "on-tertiary-container": "#97ad69", "on-primary": "#ffffff",
+          "secondary": "#875300", "tertiary": "#1c2900", "on-background": "#1c1c19",
+          "on-surface-variant": "#52443e", "tertiary-fixed-dim": "#b8cf88", "outline-variant": "#d7c2ba",
+          "on-secondary-fixed": "#2b1700", "background": "#fdf9f4", "tertiary-fixed": "#d4eca2",
+          "on-secondary": "#ffffff", "on-error": "#ffffff", "surface-container-lowest": "#ffffff",
+          "surface-container-highest": "#e6e2dd", "on-tertiary-fixed-variant": "#3b4d14"
+        },
+        borderRadius: { DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem" },
+        spacing: { gutter: "24px", "container-max": "1200px", unit: "8px", "margin-mobile": "16px", "margin-desktop": "48px" },
+        fontFamily: {
+          "body-md": ["Work Sans"], "display-lg-mobile": ['"Source Serif 4"'], "display-lg": ['"Source Serif 4"'],
+          "label-md": ["Work Sans"], "headline-md": ['"Source Serif 4"'], "headline-sm": ['"Source Serif 4"'], "body-lg": ["Work Sans"]
+        },
+        fontSize: {
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "display-lg-mobile": ["32px", { lineHeight: "40px", fontWeight: "700" }],
+          "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
+          "label-md": ["14px", { lineHeight: "20px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "headline-md": ["32px", { lineHeight: "40px", fontWeight: "600" }],
+          "headline-sm": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+          "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }]
+        }
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="custom.css"/>
+</head>
+<body class="bg-[#fff8f5] text-on-background font-body-md antialiased min-h-screen flex flex-col">
+
+<!-- Nav -->
+<header class="bg-[#fff8f5] w-full top-0 sticky z-30 border-b border-primary/15">
+<div class="flex justify-between items-center h-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<a href="index.html" class="font-headline-md text-headline-md text-primary">UP Mithas</a>
+<nav class="hidden md:flex gap-8">
+<a class="nav-link text-on-surface-variant font-medium hover:text-primary transition-colors duration-200" href="index.html">Home</a>
+<a class="nav-link text-on-surface-variant font-medium hover:text-primary transition-colors duration-200" href="shop.html">Products</a>
+<a class="nav-link text-on-surface-variant font-medium hover:text-primary transition-colors duration-200" href="wholesale.html">Wholesale</a>
+<a class="nav-link text-on-surface-variant font-medium hover:text-primary transition-colors duration-200" href="heritage.html">Our Story</a>
+<a class="nav-link text-on-surface-variant font-medium hover:text-primary transition-colors duration-200" href="account.html">Account</a>
+</nav>
+<div class="flex items-center gap-4">
+<button aria-label="Shopping Cart" class="cart-btn relative text-primary hover:text-secondary transition-colors">
+<span class="material-symbols-outlined">shopping_cart</span>
+<span class="cart-count hidden absolute -top-2 -right-2 bg-secondary text-on-secondary text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+</button>
+<button id="mobile-menu-btn" class="md:hidden text-primary" aria-label="Open menu">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</div>
+</div>
+<div id="mobile-menu" class="hidden md:hidden flex flex-col gap-1 px-margin-mobile pb-4 border-t border-primary/10">
+<a class="nav-link py-3 text-on-surface-variant font-medium" href="index.html">Home</a>
+<a class="nav-link py-3 text-on-surface-variant font-medium" href="shop.html">Products</a>
+<a class="nav-link py-3 text-on-surface-variant font-medium" href="wholesale.html">Wholesale</a>
+<a class="nav-link py-3 text-on-surface-variant font-medium" href="heritage.html">Our Story</a>
+<a class="nav-link py-3 text-on-surface-variant font-medium" href="account.html">Account</a>
+</div>
+</header>
+
+<main class="flex-grow pt-16 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+<p class="mb-6"><a class="text-secondary underline" href="shop.html">&larr; All products</a></p>
+<p id="product-loading" class="text-on-surface-variant">Loading...</p>
+<p id="product-missing" class="hidden text-on-surface-variant">This product is not available. <a class="text-secondary underline" href="shop.html">Browse all products</a>.</p>
+<article id="product-detail" class="hidden grid md:grid-cols-2 gap-10 items-start">
+<div id="product-images" class="space-y-4"></div>
+<div id="product-info" class="space-y-4"></div>
+</article>
+</main>
+
+<!-- Footer -->
+<footer class="bg-[#fcf2eb] w-full mt-margin-desktop">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-1 md:col-span-1">
+<div class="font-headline-sm text-headline-sm text-primary mb-4">UP Mithas</div>
+<p class="text-on-surface-variant font-body-md text-body-md">&#169; 2024 UP Mithas. Artisanal Traditional Sweeteners.</p>
+</div>
+<div class="col-span-1 md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-8">
+<div class="flex flex-col gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="shop.html">Retail Products</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="wholesale.html">Wholesale Inquiries</a>
+</div>
+<div class="flex flex-col gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="heritage.html">About Our Farm</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="heritage.html">Sustainability</a>
+</div>
+<div class="flex flex-col gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="wholesale.html">Contact Us</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors font-body-md text-body-md" href="#">Shipping Policy</a>
+</div>
+</div>
+</div>
+</footer>
+
+<!-- Cart Drawer -->
+<div id="cart-overlay" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+<div id="cart-drawer" class="translate-x-full fixed top-0 right-0 h-full w-full max-w-md bg-surface-bright z-50 flex flex-col shadow-2xl">
+<div class="flex items-center justify-between p-6 border-b border-primary/15">
+<h3 id="cart-title" class="font-headline-sm text-headline-sm text-primary">Your Cart</h3>
+<button id="cart-close-btn" class="text-primary hover:opacity-70"><span class="material-symbols-outlined">close</span></button>
+</div>
+<div id="cart-view" class="flex flex-col flex-grow min-h-0">
+<div class="flex-grow overflow-y-auto px-6">
+<p id="cart-empty" class="text-on-surface-variant text-sm py-10 text-center">Your cart is empty. Start adding some sweetness!</p>
+<div id="cart-items"></div>
+</div>
+<div class="p-6 border-t border-primary/15">
+<div class="flex justify-between items-center mb-4">
+<span class="font-medium text-on-surface">Subtotal</span>
+<span id="cart-total" class="font-headline-sm text-headline-sm text-secondary">&#8377;0</span>
+</div>
+<button id="checkout-btn" class="w-full bg-primary text-on-primary py-3 rounded hover:bg-primary/90 transition-colors font-label-md text-label-md uppercase tracking-wider">Checkout</button>
+</div>
+</div>
+<form id="checkout-form" class="hidden flex-grow overflow-y-auto p-6 space-y-4">
+<h4 class="font-headline-sm text-primary">Delivery details</h4>
+<label class="block text-sm font-medium text-on-surface">Full name
+<input name="name" autocomplete="name" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3" />
+</label>
+<label class="block text-sm font-medium text-on-surface">Email
+<input name="email" type="email" autocomplete="email" required maxlength="254" class="mt-1 w-full rounded border border-outline/50 p-3" />
+</label>
+<label class="block text-sm font-medium text-on-surface">Phone number
+<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required class="mt-1 w-full rounded border border-outline/50 p-3" />
+</label>
+<label class="block text-sm font-medium text-on-surface">Address
+<textarea name="address" autocomplete="street-address" required maxlength="250" rows="2" class="mt-1 w-full rounded border border-outline/50 p-3"></textarea>
+</label>
+<label class="block text-sm font-medium text-on-surface">PIN code
+<input name="postalCode" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required aria-describedby="postal-code-status" class="mt-1 w-full rounded border border-outline/50 p-3" />
+<span id="postal-code-status" class="mt-1 block text-xs text-on-surface-variant" aria-live="polite"></span>
+</label>
+<div class="grid grid-cols-2 gap-3">
+<label class="block text-sm font-medium text-on-surface">City / district
+<input name="city" list="checkout-cities" autocomplete="address-level2" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3" />
+<datalist id="checkout-cities"></datalist>
+</label>
+<label class="block text-sm font-medium text-on-surface">State / UT
+<select name="state" autocomplete="address-level1" required class="mt-1 w-full rounded border border-outline/50 bg-white p-3">
+<option value="">Select a state / UT</option>
+<option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option>
+</select>
+</label>
+</div>
+<label class="flex items-center gap-2 text-sm text-on-surface">
+<input id="same-billing-address" type="checkbox" checked class="rounded border-outline text-primary focus:ring-primary" />
+Billing address is the same as delivery
+</label>
+<div id="billing-address-fields" class="hidden space-y-4">
+<h4 class="font-headline-sm text-primary">Billing address</h4>
+<label class="block text-sm font-medium text-on-surface">Address
+<textarea name="billingAddress" maxlength="250" rows="2" class="mt-1 w-full rounded border border-outline/50 p-3"></textarea>
+</label>
+<label class="block text-sm font-medium text-on-surface">PIN code
+<input name="billingPostalCode" inputmode="numeric" pattern="[0-9]{6}" aria-describedby="billing-postal-code-status" class="mt-1 w-full rounded border border-outline/50 p-3" />
+<span id="billing-postal-code-status" class="mt-1 block text-xs text-on-surface-variant" aria-live="polite"></span>
+</label>
+<div class="grid grid-cols-2 gap-3">
+<label class="block text-sm font-medium text-on-surface">City / district
+<input name="billingCity" list="billing-cities" maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3" />
+<datalist id="billing-cities"></datalist>
+</label>
+<label class="block text-sm font-medium text-on-surface">State / UT
+<select name="billingState" class="mt-1 w-full rounded border border-outline/50 bg-white p-3">
+<option value="">Select a state / UT</option>
+<option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option>
+</select>
+</label>
+</div>
+</div>
+<div class="flex justify-between border-t border-primary/15 pt-4 font-medium text-on-surface">
+<span>Order total</span>
+<span id="checkout-total" class="text-secondary">&#8377;0</span>
+</div>
+<div class="sticky -bottom-6 space-y-3 bg-surface-bright pt-3 pb-6">
+<button type="submit" id="pay-btn" class="w-full bg-primary text-on-primary py-3 rounded hover:bg-primary/90 transition-colors font-label-md text-label-md uppercase tracking-wider">Continue to payment</button>
+<button type="button" id="back-to-cart" class="w-full border border-primary/30 text-primary py-3 rounded font-label-md text-label-md">Back to cart</button>
+</div>
+</form>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 bg-primary text-on-primary px-6 py-3 rounded shadow-lg z-50 text-sm font-medium"></div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="main.js"></script>
+<script src="product.js"></script>
+</body>
+</html>
