@@ -5,7 +5,8 @@
   "description": "UP Mithas storefront API and Razorpay checkout",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1 test/api.test.js test/payments.test.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
