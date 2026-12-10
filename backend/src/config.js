@@ -67,6 +67,8 @@ function loadConfig(env) {
     shipping: {
       // "mock" never contacts a courier. "shiprocket" needs credentials.
       provider: env.SHIPPING_PROVIDER || "mock",
+      // Mock provider only: PIN codes to treat as not serviceable / no COD.
+      mock: { unserviceable: list(env.SHIPPING_MOCK_UNSERVICEABLE), noCod: list(env.SHIPPING_MOCK_NO_COD) },
       shiprocket: {
         baseUrl: (env.SHIPROCKET_BASE_URL || "https://apiv2.shiprocket.in/v1/external").replace(/\/+$/, ""),
         email: env.SHIPROCKET_EMAIL || "",

@@ -7,6 +7,8 @@ const { securityHeaders, createRateLimits, originGuard } = require("./security")
 const { createSettings } = require("./services/settings");
 const { createNotifier } = require("./services/notifications");
 const addresses = require("./services/addresses");
+const { createShippingProvider } = require("./services/shipping");
+const shipments = require("./services/shipments");
 const { authRoutes } = require("./routes/auth");
 const { accountRoutes } = require("./routes/account");
 const { catalogRoutes } = require("./routes/catalog");
@@ -59,6 +61,7 @@ function createServices(deps) {
   services.limits = deps.limits || createRateLimits(config);
   services.razorpay = deps.razorpay !== undefined ? deps.razorpay : createRazorpayGateway(config.razorpay);
   services.addresses = addresses;
+  services.shipping = deps.shipping || createShippingProvider(config, services.settings);
   services.notify = deps.notify || createNotifier(services);
   services.webhookHandlers = Object.assign(refundWebhookHandlers(services), deps.webhookHandlers || {});
   return services;
@@ -92,6 +95,24 @@ function createApp(deps) {
   // Webhooks need the raw body for signature checks, so they come before the
   // JSON parser, and they are server-to-server (no Origin check).
   app.use("/api/webhooks", webhookRoutes(services));
+  app.post("/api/webhooks/shipping", express.json({ limit: "256kb" }), async function (request, response) {
+    let update;
+    try {
+      update = services.shipping.parseWebhook(request);
+    } catch (error) {
+      return response.status(error.status || 400).json({ error: "Rejected." });
+    }
+    if (!update) return response.json({ status: "ignored" });
+    try {
+      const shipment = await services.db.one("SELECT * FROM shipments WHERE awb = $1", [update.awb]);
+      if (!shipment) return response.json({ status: "unknown_awb" });
+      const outcome = await shipments.applyTrackingUpdate(services, shipment, update);
+      response.json({ status: "processed", changed: outcome.changed });
+    } catch (error) {
+      (request.log || console).error({ err: error }, "Shipping webhook failed");
+      response.status(500).json({ error: "Processing failed." });
+    }
+  });
   app.use("/api", originGuard(config));
   app.use(express.json({ limit: "32kb" }));
 

@@ -5,6 +5,7 @@ const { requireRole } = require("../../auth");
 const { optionalText } = require("../../validation");
 const orders = require("../../services/orders");
 const fulfilment = require("../../services/fulfilment");
+const shipments = require("../../services/shipments");
 const { audit, pageParams } = require("./util");
 
 const adminOnly = requireRole(["admin"]);
@@ -102,6 +103,34 @@ function adminOrderRoutes(deps) {
     await audit(db, request, "refund_created", "order", request.params.orderNumber, { amountPaise: body.amountPaise, method: refund.method, status: refund.status });
     response.status(201).json({ refund: refund });
   }, "Could not refund"));
+
+  router.post("/orders/:orderNumber/shipments", asyncRoute(async function (request, response) {
+    const shipment = await shipments.createShipment(deps, request.params.orderNumber, request.user);
+    await audit(db, request, "shipment_created", "order", request.params.orderNumber, { awb: shipment.awb });
+    response.status(201).json({ shipment: shipment });
+  }, "Could not create shipment"));
+
+  router.post("/shipments/:id/cancel", asyncRoute(async function (request, response) {
+    await shipments.cancelShipment(deps, Number(request.params.id), request.user);
+    response.json({ success: true });
+  }, "Could not cancel shipment"));
+
+  router.get("/shipments/:id/events", asyncRoute(async function (request, response) {
+    response.json({ events: await db.many("SELECT * FROM shipment_events WHERE shipment_id = $1 ORDER BY occurred_at", [Number(request.params.id)]) });
+  }));
+
+  // Mock provider only: simulate courier progress to test the flow end to end.
+  router.post("/shipments/:id/simulate", asyncRoute(async function (request, response) {
+    if (!deps.shipping.isMock) throw new RequestError("Simulation is only available with the mock shipping provider.", 409);
+    const shipment = await db.one("SELECT * FROM shipments WHERE id = $1", [Number(request.params.id)]);
+    if (!shipment) throw new RequestError("Shipment not found.", 404);
+    const status = String((request.body && request.body.status) || "");
+    if (!["pickup_scheduled", "in_transit", "out_for_delivery", "delivered", "rto", "failed"].includes(status)) throw new RequestError("Invalid status.");
+    const outcome = await shipments.applyTrackingUpdate(deps, shipment, {
+      status: status, events: [{ status: status, description: "Simulated: " + status.replace(/_/g, " "), location: "Mock hub", occurredAt: new Date().toISOString() }],
+    });
+    response.json(outcome);
+  }, "Could not simulate shipment update"));
 
   return router;
 }

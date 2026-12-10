@@ -2,6 +2,7 @@
 const { expireUnpaidOrders } = require("./services/orders");
 const { processOutbox, enqueueEmail } = require("./services/email");
 const { expireQuotes } = require("./services/quotations");
+const { refreshTracking } = require("./services/shipments");
 const templates = require("./services/email-templates");
 
 // Emails the admin once when an item falls to its low-stock level.
@@ -34,6 +35,7 @@ function startJobs(services, overrides) {
     sendEmails: { everyMs: 15 * 1000, run: function () { return processOutbox(services); } },
     expireQuotes: { everyMs: 15 * 60 * 1000, run: function () { return expireQuotes(services); } },
     lowStockAlerts: { everyMs: 15 * 60 * 1000, run: function () { return lowStockAlerts(services); } },
+    refreshTracking: { everyMs: 30 * 60 * 1000, run: function () { return refreshTracking(services); } },
     purgeSessions: { everyMs: 60 * 60 * 1000, run: function () { return services.auth.deleteExpiredSessions(); } },
   }, services.extraJobs || {}, overrides || {});
 
