@@ -6,12 +6,14 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1 test/api.test.js test/payments.test.js"
+    "test": "node --test --test-concurrency=1 test/api.test.js test/payments.test.js test/postal.test.js test/security.test.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "google-auth-library": "^10.3.0",
+    "helmet": "^8.3.1",
     "razorpay": "^2.9.8",
     "sqlite3": "^6.0.1"
   }

@@ -116,7 +116,8 @@ async function initializeDatabase(db) {
   }
 
   await step("Could not initialize the application database:", function () {
-    return db.exec(schema);
+    // Enforce REFERENCES/ON DELETE CASCADE (off by default in SQLite).
+    return db.exec("PRAGMA foreign_keys = ON;" + schema);
   });
   const columns = await step("Could not inspect the checkout database:", function () {
     return db.all("PRAGMA table_info(checkout_orders)");

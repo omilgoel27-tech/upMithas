@@ -70,7 +70,7 @@ function authRoutes(deps) {
     }
   });
 
-  router.post("/google", limits.login, async function (request, response) {
+  router.post("/google", limits.googleLogin, async function (request, response) {
     try {
       const clientId = config.googleClientId;
       const credential = request.body && request.body.credential;

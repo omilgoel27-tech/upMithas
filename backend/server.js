@@ -21,9 +21,13 @@ async function main() {
 
   const auth = createAuth(db, config);
   const app = createApp({ config: config, db: db, auth: auth });
-  auth.deleteExpiredSessions().catch(function (error) {
-    console.error("Could not delete expired sessions:", error.message);
-  });
+  function deleteExpiredSessions() {
+    auth.deleteExpiredSessions().catch(function (error) {
+      console.error("Could not delete expired sessions:", error.message);
+    });
+  }
+  deleteExpiredSessions();
+  setInterval(deleteExpiredSessions, 60 * 60 * 1000).unref();
   app.listen(config.port, function () {
     console.log("UP Mithas is available at http://localhost:" + config.port);
   });
