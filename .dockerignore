@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+backend/.dev-postgres
+backend/test
+backend/data
+.git
+docs
+*.log

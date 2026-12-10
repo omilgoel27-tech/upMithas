@@ -81,4 +81,66 @@ A startup migration on an old-schema database (no `user_id` column) was verified
 - **Result:** `npm test`: **53 tests, 53 pass, 0 fail.**
 - **Files:** `backend/src/db.js`, `backend/test/db.test.js`, `backend/package.json` (test script), `docs/WORKLOG.md`.
 
-## Next: Phase 1 (PostgreSQL). Not started; waiting for owner review of Phase 0.
+
+## 2026-12-10: Autonomous mandate, Phases 0 to 5 (code complete, awaiting owner inputs)
+
+**Owner decisions recorded:**
+- Keep Express with static HTML/JS.
+- Use PostgreSQL.
+- Payments: Razorpay (test mode only), COD, and bank transfer for wholesale with admin verification.
+- Shipping: Shiprocket behind an abstraction, mock until approved.
+- Node 22/24.
+- The demo has no real data.
+
+**Routine technical decisions made:**
+- **SQLite removed**, not migrated: no real data existed.
+- **Embedded PostgreSQL 17** (`embedded-postgres`, dev dependency) for tests and local development, so nothing is installed system-wide. Databases are forced to UTF8; Windows defaulted to WIN1252.
+- **Full-roadmap schema** in `0001_initial.sql`, with money in paise and CHECK constraints. `0002` adds low-stock alert tracking.
+- **Online orders reserve stock**, committed on payment. Unpaid orders expire after the payment window, after first asking Razorpay for missed captures. COD commits stock immediately.
+- **Late payments**: confirmed if stock remains, otherwise flagged for refund. Duplicate payments are flagged.
+- **Guest order links** use an HMAC of the order number keyed by `APP_SECRET`.
+- **Emails use an outbox table** sent by a job with retries. The `log` transport is used in development.
+- **Google linking**: an unverified password account loses its password and sessions when the real email owner signs in with Google. A password reset verifies the email and ends all sessions.
+- **Roles**: staff run operations. Only admins handle money (refunds, transfer verification), prices, stock, settings and roles. All admin changes are written to `audit_log`.
+- **Retail prices are treated as GST-inclusive** (`checkout.pricesIncludeGst`, to be confirmed by the owner). GST is shown only when a product has a rate configured.
+- **Customers can cancel only unpaid orders.** Anything else goes through an admin: not inventing a cancellation policy.
+
+**Commits:**
+- `a960046`: Google pre-hijack fix; Node >=22 <25.
+- `dfdc58c`: PostgreSQL, orders, inventory, payments, account security.
+- `f5293eb`: admin API, wholesale quotations, bank transfers, refunds, low-stock alerts.
+- `7fd8832`: shipping abstraction, mock courier, Shiprocket adapter, tracking.
+- `3976200`: frontend (catalogue, checkout, order, account, admin and policy pages).
+- Next commit: deployment files and docs.
+
+**Tests:**
+- `npm test`: **128 tests pass** against real PostgreSQL 17.12. The core suite also passed on Node 22.24 and 24.24 before the PostgreSQL change.
+- An end-to-end HTTP smoke test against `server.js` with the dev database passed:
+  - signup, then email verification, then `create-admin`
+  - admin settings and stock
+  - guest COD order, then mock shipment, then delivered/paid
+  - enquiry, then quotation, then acceptance by bank transfer, then UTR reported, then admin verification, then confirmed
+  - emails queued for each step
+
+**Mocked vs real:**
+
+| Area | Status |
+|---|---|
+| Razorpay | Fake client in tests; real SDK in code. Never run with real or test keys yet. |
+| Razorpay webhooks | Signature and flow tested with locally signed payloads |
+| Google sign-in | Fake verifier in tests; real Google library in code; never run live |
+| Shipping | Mock provider by default |
+| Shiprocket adapter | Tested only against a local stub; field names UNVERIFIED (the API reference could not be read) |
+| Email | Outbox plus `log` transport; SMTP code path untested |
+| Dockerfile | Not built (Docker is not installed on this machine) |
+| Browser testing | jsdom only. **No real-browser test yet.** |
+
+**Remaining work, in order:**
+1. Owner inputs: business details, policies, catalogue, decisions (see `docs/LAUNCH_CHECKLIST.md`).
+2. Razorpay test-mode run in a real browser, including the webhook (needs test keys and a public URL or tunnel).
+3. Manual browser QA of every page, especially admin.html, checkout and mobile layouts.
+4. Build Tailwind locally instead of the CDN, then enforce the CSP (currently report-only).
+5. Replace the hot-linked `lh3.googleusercontent.com` mock-up images with owned images.
+6. Shiprocket: verify the field names with test credentials and enable it after approval.
+7. Hosting and email provider set-up after approval. Restore-test the backups.
+8. Not built yet: GST tax invoices (PDF), SMS/WhatsApp notifications, admin two-factor login, product image upload (images are currently set by path or URL).
