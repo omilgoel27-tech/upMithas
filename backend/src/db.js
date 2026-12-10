@@ -115,9 +115,19 @@ async function initializeDatabase(db) {
     }
   }
 
+  // SQLite ignores REFERENCES / ON DELETE CASCADE unless this is switched on.
+  // It is a per-connection setting; node-sqlite3 keeps one connection per
+  // Database object, so setting it once here covers every later query. It runs
+  // before anything else, and startup fails if it did not take effect.
+  await step("Could not enable foreign-key enforcement:", async function () {
+    await db.run("PRAGMA foreign_keys = ON");
+    const setting = await db.get("PRAGMA foreign_keys");
+    if (!setting || setting.foreign_keys !== 1) {
+      throw new Error("PRAGMA foreign_keys is still off.");
+    }
+  });
   await step("Could not initialize the application database:", function () {
-    // Enforce REFERENCES/ON DELETE CASCADE (off by default in SQLite).
-    return db.exec("PRAGMA foreign_keys = ON;" + schema);
+    return db.exec(schema);
   });
   const columns = await step("Could not inspect the checkout database:", function () {
     return db.all("PRAGMA table_info(checkout_orders)");

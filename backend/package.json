@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1 test/api.test.js test/payments.test.js test/postal.test.js test/security.test.js test/frontend.test.js"
+    "test": "node --test --test-concurrency=1 test/db.test.js test/api.test.js test/payments.test.js test/postal.test.js test/security.test.js test/frontend.test.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

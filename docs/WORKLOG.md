@@ -62,4 +62,23 @@ A startup migration on an old-schema database (no `user_id` column) was verified
 - `README.md`
 - `docs/WORKLOG.md`
 
+## 2026-12-10 — Phase 0 review correction: SQLite foreign keys
+
+- **Review concern:** a possible unreachable second `return` in `backend/src/db.js`.
+  The committed file had a single `return db.exec("PRAGMA foreign_keys = ON;" + schema)`, so there was no unreachable code.
+  The concatenation had never been verified, though.
+- **Verified:** new tests run against the previous version also pass. node-sqlite3 `exec` runs every statement, so enforcement was already on.
+- **Change:** enabling foreign keys is now its own first initialization step (`PRAGMA foreign_keys = ON`).
+  It is read back with `PRAGMA foreign_keys`, and startup fails if it is not 1. The schema runs as a separate statement.
+  This is a per-connection setting; node-sqlite3 uses one connection per Database object.
+- **New `backend/test/db.test.js` (7 tests, on the app's own connection):**
+  - the setting is on
+  - an orphan session or order insert is rejected with `SQLITE_CONSTRAINT` / "FOREIGN KEY constraint failed"
+  - guest orders (NULL user) are still allowed
+  - deleting a user cascades to their sessions
+  - re-initializing is safe
+  - control: a fresh connection without the setting accepts the orphan row
+- **Result:** `npm test`: **53 tests, 53 pass, 0 fail.**
+- **Files:** `backend/src/db.js`, `backend/test/db.test.js`, `backend/package.json` (test script), `docs/WORKLOG.md`.
+
 ## Next: Phase 1 (PostgreSQL). Not started; waiting for owner review of Phase 0.
