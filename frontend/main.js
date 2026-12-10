@@ -78,6 +78,18 @@
     });
   }
 
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // Only same-site relative image paths such as "images/gud.png".
+  function isSafeImagePath(value) {
+    return typeof value === "string" && /^[A-Za-z0-9_\-./]+$/.test(value) && value.indexOf("..") === -1 && value.charAt(0) !== "/";
+  }
+
   function renderCartDrawer() {
     var body = document.getElementById("cart-items");
     var totalEl = document.getElementById("cart-total");
@@ -91,31 +103,45 @@
       if (emptyEl) emptyEl.classList.remove("hidden");
     } else {
       if (emptyEl) emptyEl.classList.add("hidden");
+      // Built with DOM APIs (not innerHTML) because cart data comes from
+      // localStorage and must never be interpreted as HTML.
       cart.forEach(function (item, index) {
-        var row = document.createElement("div");
-        row.className = "flex gap-4 py-4 border-b border-primary/10";
-        row.innerHTML =
-          '<div class="w-16 h-16 rounded bg-surface-container overflow-hidden shrink-0">' +
-          (item.image
-            ? '<img src="' + item.image + '" class="w-full h-full object-cover" alt="' + item.name + '"/>'
-            : "") +
-          "</div>" +
-          '<div class="flex-grow">' +
-          '<div class="flex justify-between gap-2">' +
-          '<h4 class="font-headline-sm text-[15px] text-primary leading-tight">' + item.name + "</h4>" +
-          '<button data-remove="' + index + '" class="text-outline hover:text-error transition-colors">' +
-          '<span class="material-symbols-outlined text-[18px]">close</span></button>' +
-          "</div>" +
-          (item.size ? '<p class="text-xs text-on-surface-variant mt-0.5">' + item.size + "</p>" : "") +
-          '<div class="flex items-center justify-between mt-2">' +
-          '<div class="flex items-center gap-2 border border-outline/50 rounded">' +
-          '<button data-dec="' + index + '" class="w-7 h-7 flex items-center justify-center text-primary hover:bg-surface-container">-</button>' +
-          '<span class="text-sm w-5 text-center">' + item.qty + "</span>" +
-          '<button data-inc="' + index + '" class="w-7 h-7 flex items-center justify-center text-primary hover:bg-surface-container">+</button>' +
-          "</div>" +
-          '<span class="font-semibold text-secondary">\u20B9' + item.qty * item.price + "</span>" +
-          "</div>" +
-          "</div>";
+        var row = el("div", "flex gap-4 py-4 border-b border-primary/10");
+
+        var thumb = el("div", "w-16 h-16 rounded bg-surface-container overflow-hidden shrink-0");
+        if (isSafeImagePath(item.image)) {
+          var img = el("img", "w-full h-full object-cover");
+          img.src = item.image;
+          img.alt = String(item.name || "");
+          thumb.appendChild(img);
+        }
+        row.appendChild(thumb);
+
+        var details = el("div", "flex-grow");
+        var header = el("div", "flex justify-between gap-2");
+        header.appendChild(el("h4", "font-headline-sm text-[15px] text-primary leading-tight", item.name));
+        var remove = el("button", "text-outline hover:text-error transition-colors");
+        remove.type = "button";
+        remove.setAttribute("data-remove", index);
+        remove.setAttribute("aria-label", "Remove " + item.name);
+        remove.appendChild(el("span", "material-symbols-outlined text-[18px]", "close"));
+        header.appendChild(remove);
+        details.appendChild(header);
+        if (item.size) details.appendChild(el("p", "text-xs text-on-surface-variant mt-0.5", item.size));
+
+        var footer = el("div", "flex items-center justify-between mt-2");
+        var stepper = el("div", "flex items-center gap-2 border border-outline/50 rounded");
+        var dec = el("button", "w-7 h-7 flex items-center justify-center text-primary hover:bg-surface-container", "-");
+        dec.type = "button";
+        dec.setAttribute("data-dec", index);
+        var inc = el("button", "w-7 h-7 flex items-center justify-center text-primary hover:bg-surface-container", "+");
+        inc.type = "button";
+        inc.setAttribute("data-inc", index);
+        stepper.append(dec, el("span", "text-sm w-5 text-center", item.qty), inc);
+        footer.append(stepper, el("span", "font-semibold text-secondary", "\u20B9" + item.qty * item.price));
+        details.appendChild(footer);
+
+        row.appendChild(details);
         body.appendChild(row);
       });
     }
@@ -562,8 +588,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data)
       })
-      .then(function(res) { return res.json(); })
-      .then(function(result) {
+      .then(function(res) {
+        return res.json().catch(function() { return {}; }).then(function(result) {
+          if (!res.ok) throw new Error(result.error || "Could not submit inquiry. Please try again.");
+          return result;
+        });
+      })
+      .then(function() {
           form.reset();
           if (successEl) {
             successEl.classList.remove("hidden");
@@ -573,7 +604,9 @@
           }
       })
       .catch(function(err) {
-          showToast("Server error. Please try again.");
+          showToast(err && err.message && err.name !== "TypeError"
+            ? err.message
+            : "Could not reach the server. Please try again.");
       })
       .finally(function() {
           if(submitBtn) submitBtn.disabled = false;
