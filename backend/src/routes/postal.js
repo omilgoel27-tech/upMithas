@@ -11,14 +11,23 @@ const stateAliases = {
   "Uttaranchal": "Uttarakhand",
 };
 
+// India Post data uses "NA" (and sometimes stray whitespace) for missing values.
+function cleanValue(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  return /^n\/?a$/i.test(trimmed) ? "" : trimmed;
+}
+
 // Turns India Post office records into unique city/state suggestions.
 function locationsFromPostOffices(postOffices) {
   const locationsByKey = new Map();
   postOffices.forEach(function (office) {
-    const city = office.Block || office.District || office.Name;
-    const state = stateAliases[office.State] || office.State;
-    if (typeof city !== "string" || typeof state !== "string" || !city.trim() || !state.trim()) return;
-    locationsByKey.set(city + "\u0000" + state, { city: city, state: state });
+    if (!office || typeof office !== "object") return;
+    const city = cleanValue(office.Block) || cleanValue(office.District) || cleanValue(office.Name);
+    const rawState = cleanValue(office.State);
+    const state = stateAliases[rawState] || rawState;
+    if (!city || !state) return;
+    locationsByKey.set(city.toLowerCase() + "\u0000" + state, { city: city, state: state });
   });
   return Array.from(locationsByKey.values());
 }
