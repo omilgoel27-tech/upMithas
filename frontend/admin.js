@@ -115,6 +115,7 @@
       }));
       var integrations = data.integrations;
       var status = card("Setup status", [
+        el("p", { class: "text-sm mb-2", text: "Your IP address as seen by the server: " + data.requestIp + " (if this is not your own public IP, TRUST_PROXY is wrong and rate limiting will misbehave)." }),
         el("p", { class: "text-sm mb-2", text: "Razorpay: " + integrations.razorpay + ", webhooks " + integrations.razorpayWebhooks + ". Email: " + integrations.email + ". Shipping: " + integrations.shipping + "." }),
         data.missingBusinessDetails.length
           ? el("p", { class: "text-sm text-red-700", text: "Business details still missing: " + data.missingBusinessDetails.join(", ") + "." })

@@ -126,3 +126,17 @@ describe("production mode", function () {
     assert.equal((await c.post("/api/auth/login", { email: email, password: "wrong-password" })).status, 429);
   });
 });
+
+describe("static file caching", function () {
+  let server;
+  before(async function () { server = await startServer(); });
+  after(async function () { if (server) await server.stop(); });
+
+  it("caches images for a week and revalidates pages and scripts", async function () {
+    const c = client(server.baseUrl);
+    assert.equal((await c.get("/images/gud.png")).headers.get("cache-control"), "public, max-age=604800");
+    assert.equal((await c.get("/shop.html")).headers.get("cache-control"), "no-cache");
+    assert.equal((await c.get("/main.js")).headers.get("cache-control"), "no-cache");
+    assert.equal((await c.get("/api/products")).headers.get("cache-control"), "no-cache");
+  });
+});

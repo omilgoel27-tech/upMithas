@@ -13,7 +13,7 @@ function adminOtherRoutes(deps) {
   const db = deps.db;
   const router = express.Router();
 
-  router.get("/dashboard", asyncRoute(async function (_request, response) {
+  router.get("/dashboard", asyncRoute(async function (request, response) {
     const counts = await db.one(
       `SELECT
          (SELECT count(*) FROM orders WHERE needs_attention)::int AS attention,
@@ -28,6 +28,8 @@ function adminOtherRoutes(deps) {
     const settings = await deps.settings.getAll();
     response.json({
       counts: counts,
+      // Lets the owner check TRUST_PROXY: this should be their own public IP.
+      requestIp: request.ip,
       missingBusinessDetails: missingBusinessDetails(settings),
       integrations: {
         razorpay: deps.razorpay ? (deps.razorpay.keyId.startsWith("rzp_live_") ? "live" : "test") : "not configured",

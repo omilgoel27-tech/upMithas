@@ -129,7 +129,15 @@ function createApp(deps) {
   });
   app.use("/api", apiErrorHandler);
 
-  app.use(express.static(config.frontendDirectory, { extensions: ["html"] }));
+  // Images rarely change: cache them for a week. Pages, scripts and styles
+  // are revalidated on every visit so a new deploy shows up immediately.
+  app.use(express.static(config.frontendDirectory, {
+    extensions: ["html"],
+    setHeaders: function (response, filePath) {
+      if (/.(png|jpe?g|webp|gif|svg|ico)$/i.test(filePath)) response.set("Cache-Control", "public, max-age=604800");
+      else response.set("Cache-Control", "no-cache");
+    },
+  }));
   return app;
 }
 
