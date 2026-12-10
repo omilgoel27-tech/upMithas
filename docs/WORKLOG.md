@@ -1,27 +1,65 @@
 # Production-readiness work log
 
-Branch: `feature/production-readiness` (from `main` @ c706968)
+Branch: `feature/production-readiness` (from `main` @ c706968).
+Baseline tag: `baseline-pre-phase0` (c706968).
 
-## 2026-12-10 — Git setup and initial audit
+## Decisions (owner, 2026-12-10)
 
-**Git**
-- `origin` = omilgoel27-tech/upMithas (fork), `upstream` = divishgoel/upMithas.
-- `main`, `origin/main` and `upstream/main` are all at c706968, so there is no divergence.
-- Safety: the `upstream` push URL is set to `DISABLED-do-not-push-upstream`, and the `gh` default repo is set to the fork.
-  Both are local git config only.
+1. Keep Express with static HTML/CSS/JS. No framework migration or rewrite.
+2. Shipping: prepare for Shiprocket behind a provider abstraction. Use mock/test mode until live credentials are approved.
+3. Wholesale payment: Razorpay and bank transfer. Bank transfers are marked paid only after admin verification.
+4. Existing data: don't migrate, delete or overwrite any SQLite database until we know whether it holds real records.
+5. Keep GSTIN, HSN codes, GST rates, FSSAI licence, catalogue, wholesale prices and contact details configurable. Never invent them.
+6. Never push to upstream, deploy, or use live credentials without approval.
 
-**Verified working (local smoke test, throwaway DB)**
-- All 5 pages and images are served. Signup, session, `/api/auth/me` and account orders work.
-- The wholesale enquiry is stored and validated. Server-side cart pricing works.
-- Checkout returns 503 when Razorpay keys are absent (expected). PIN lookup works.
-- No automated tests exist.
+## 2026-12-10 — Git setup and audit
 
-**Audit findings:** see the conversation summary. Key bugs:
-- `frontend/main.js:565`: the wholesale form shows success even when the server returns an error.
-- The PIN lookup returns an "NA" city and duplicates with trailing spaces.
-- There is no rate limiting on login.
-- `npm audit` reports 2 high-severity issues (tar, via the sqlite3 build chain).
+- `origin` = omilgoel27-tech/upMithas (fork), `upstream` = divishgoel/upMithas. There was no divergence.
+- The `upstream` push URL is disabled locally, and the `gh` default repo is set to the fork.
+- Existing SQLite data: none on this machine. There is no `backend/data/`, no `.env`, and a database was never committed.
+  A deployed copy elsewhere (if any) is unknown and must be checked with the original owner before migration.
 
-**Decisions:** none yet. The architecture questions are awaiting owner review.
+## 2026-12-10 — Phase 0 (complete, awaiting review)
 
-**Files changed:** `docs/WORKLOG.md` (this file).
+| Commit | Change |
+|---|---|
+| 37b88b4 | Black-box regression tests (26) written and passing against the **unchanged** baseline |
+| 61b8746 | Backend split into `backend/src/` modules; the same 26 tests pass unchanged |
+| 0cc12d5 | PIN lookup: drop "NA" placeholders and whitespace duplicates (stubbed tests) |
+| b406689 | Security headers (helmet), rate limits, JSON API errors, SQLite foreign keys, hourly session purge, `npm audit fix` |
+| e8652f7 | Frontend: wholesale form shows server errors; the cart drawer no longer uses innerHTML (jsdom tests) |
+
+The suite has **46 passing tests** (`cd backend && npm test`). Nothing calls an external service.
+A startup migration on an old-schema database (no `user_id` column) was verified to keep existing rows.
+
+**Rate limits** (per process, in memory):
+
+| What | Limit |
+|---|---|
+| Sign-in, per IP | 20 per 15 minutes |
+| Failed sign-ins, per email | 5 per 15 minutes |
+| Sign-up | 10 per hour |
+| Wholesale enquiry | 10 per hour |
+| PIN lookup | 60 per 10 minutes |
+| Checkout | 30 per 15 minutes |
+
+**Accepted for now / deferred:**
+- **CSP is report-only.** Tailwind still loads from its CDN with inline config. Enforce the CSP after browser testing with Razorpay and Google sign-in (Phase 5).
+- **One remaining `tar` advisory.** It is install-time only, via sqlite3, and goes away when PostgreSQL replaces SQLite (Phase 1).
+- **Products are still defined in both `catalog.js` and the HTML, and `loadProducts()` is a stub.** Planned for Phase 1 (database catalogue).
+- **The checkout panel markup is duplicated across 4 pages.** Planned for Phase 2 or 5.
+- **Homepage/heritage images hot-link `lh3.googleusercontent.com/aida-public/...`.** These are design-mockup URLs that may expire. Replace them with owned images before launch.
+- **The wholesale contact phone `+918001234567` looks like a placeholder.** It will become configurable.
+- **Rate limits are kept in memory**, which is fine for one server process. A shared store is needed if the app ever runs on several servers.
+
+**Files added/changed:**
+- `backend/server.js`
+- `backend/src/**` (new)
+- `backend/test/**` (new)
+- `backend/package.json`, `package-lock.json`: added helmet and express-rate-limit, plus jsdom as a dev dependency
+- `backend/.env.example`: NODE_ENV, TRUST_PROXY
+- `frontend/main.js`
+- `README.md`
+- `docs/WORKLOG.md`
+
+## Next: Phase 1 (PostgreSQL). Not started; waiting for owner review of Phase 0.

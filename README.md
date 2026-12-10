@@ -14,6 +14,17 @@ and SQLite checkout-order database live in `backend/`.
 3. Start the site and API from `backend/` with `npm start`.
 4. Open `http://localhost:3000`.
 
+## Tests
+
+From `backend/`, run `npm test`. The tests start the real server with a temporary
+database and never contact Razorpay, Google or the PIN lookup service.
+
+## Code layout
+
+`backend/server.js` starts the app. Configuration, database, sessions, catalogue,
+validation, security (headers and rate limits) and each group of API routes live
+in `backend/src/`.
+
 The checkout validates product prices on the server and stores pending and paid
 orders, including delivery and billing addresses, in `backend/data/orders.db`.
 Customer accounts, hashed passwords, profile details, and account sessions are
