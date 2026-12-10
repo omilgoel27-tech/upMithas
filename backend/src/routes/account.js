@@ -3,7 +3,9 @@ const express = require("express");
 const { requireAuth } = require("../auth");
 const { RequestError, asyncRoute } = require("../errors");
 const addresses = require("../services/addresses");
-const { customerOrderView } = require("../services/orders");
+const { customerOrderView, orderAccessToken } = require("../services/orders");
+const quotations = require("../services/quotations");
+const { validateAddress } = require("../validation");
 
 function idParam(value) {
   const id = Number(value);
@@ -50,6 +52,37 @@ function accountRoutes(deps) {
     await db.transaction(function (tx) { return addresses.remove(tx, request.user.id, idParam(request.params.id)); });
     response.json({ success: true });
   }, "Could not delete address", "Could not delete the address."));
+
+  router.get("/quotes", asyncRoute(async function (request, response) {
+    response.json({ quotes: await quotations.listForCustomer(db, request.user), emailVerified: Boolean(request.user.email_verified_at) });
+  }, "Could not load quotations", "Could not load your quotations."));
+
+  router.post("/quotes/:quoteNumber/accept", asyncRoute(async function (request, response) {
+    const body = request.body || {};
+    const deliveryAddress = validateAddress(body.deliveryAddress);
+    const billingAddress = body.billingAddress ? validateAddress(body.billingAddress) : deliveryAddress;
+    const result = await quotations.acceptQuote(deps, request.user, String(request.params.quoteNumber).slice(0, 20), {
+      paymentMethod: body.paymentMethod, deliveryAddress: deliveryAddress, billingAddress: billingAddress,
+    });
+    const payload = {
+      orderNumber: result.order.order_number,
+      accessToken: orderAccessToken(deps.config.appSecret, result.order.order_number),
+      paymentMethod: result.order.payment_method,
+      amount: result.order.total_paise,
+      currency: "INR",
+    };
+    if (result.razorpayOrderId) {
+      payload.keyId = deps.razorpay.keyId;
+      payload.orderId = result.razorpayOrderId;
+    }
+    if (result.razorpayError) payload.paymentError = "Online payment could not be started. Please try again from your order page.";
+    response.status(201).json(payload);
+  }, "Could not accept quotation", "Could not accept the quotation. Please try again."));
+
+  router.post("/quotes/:quoteNumber/reject", asyncRoute(async function (request, response) {
+    await quotations.rejectQuote(db, request.user, String(request.params.quoteNumber).slice(0, 20));
+    response.json({ success: true });
+  }, "Could not decline quotation", "Could not decline the quotation."));
 
   return router;
 }

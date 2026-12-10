@@ -328,6 +328,8 @@ async function expireUnpaidOrders(deps) {
     `SELECT o.id, o.payment_method, p.razorpay_order_id
      FROM orders o LEFT JOIN payments p ON p.order_id = o.id AND p.provider = 'razorpay'
      WHERE o.status = 'pending_payment' AND o.stock_state = 'reserved' AND o.reservation_expires_at < now()
+       -- A reported bank transfer waits for an admin, however long it takes.
+       AND NOT EXISTS (SELECT 1 FROM payments bt WHERE bt.order_id = o.id AND bt.provider = 'bank_transfer' AND bt.status = 'submitted')
      ORDER BY o.reservation_expires_at LIMIT 100`
   );
   const summary = { cancelled: 0, reconciled: 0, skipped: 0 };
@@ -401,6 +403,7 @@ async function customerOrderView(executor, order) {
       return { status: s.status, courier: s.courier_name, awb: s.awb, trackingUrl: s.tracking_url, updatedAt: s.updated_at };
     }),
     paymentDueBy: order.status === "pending_payment" ? order.reservation_expires_at : null,
+    companyName: order.company_name,
     cancelReason: order.cancel_reason,
     createdAt: order.created_at,
     confirmedAt: order.confirmed_at,

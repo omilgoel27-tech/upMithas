@@ -14,6 +14,8 @@ const { postalRoutes } = require("./routes/postal");
 const { wholesaleRoutes } = require("./routes/wholesale");
 const { orderRoutes } = require("./routes/orders");
 const { webhookRoutes } = require("./routes/webhooks");
+const { adminRoutes } = require("./routes/admin");
+const { refundWebhookHandlers } = require("./services/fulfilment");
 
 // Converts errors that escape route handlers (for example malformed JSON) into
 // JSON responses without exposing stack traces.
@@ -58,6 +60,7 @@ function createServices(deps) {
   services.razorpay = deps.razorpay !== undefined ? deps.razorpay : createRazorpayGateway(config.razorpay);
   services.addresses = addresses;
   services.notify = deps.notify || createNotifier(services);
+  services.webhookHandlers = Object.assign(refundWebhookHandlers(services), deps.webhookHandlers || {});
   return services;
 }
 
@@ -98,6 +101,7 @@ function createApp(deps) {
   app.use("/api/postal-codes", postalRoutes(services));
   app.use("/api/wholesale", wholesaleRoutes(services));
   app.use("/api/orders", orderRoutes(services));
+  app.use("/api/admin", adminRoutes(services));
   if (services.extraRoutes) services.extraRoutes(app, services);
   app.use("/api", function (_request, response) {
     response.status(404).json({ error: "Not found." });

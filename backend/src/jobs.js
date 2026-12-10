@@ -1,6 +1,29 @@
 "use strict";
 const { expireUnpaidOrders } = require("./services/orders");
-const { processOutbox } = require("./services/email");
+const { processOutbox, enqueueEmail } = require("./services/email");
+const { expireQuotes } = require("./services/quotations");
+const templates = require("./services/email-templates");
+
+// Emails the admin once when an item falls to its low-stock level.
+async function lowStockAlerts(services) {
+  return services.db.transaction(async function (tx) {
+    await tx.query("UPDATE inventory SET low_stock_alerted_at = NULL WHERE low_stock_alerted_at IS NOT NULL AND on_hand - reserved > low_stock_threshold");
+    const rows = await tx.many(
+      `SELECT i.variant_id, v.sku, v.label, p.name AS product_name, i.on_hand - i.reserved AS available
+       FROM inventory i JOIN product_variants v ON v.id = i.variant_id JOIN products p ON p.id = v.product_id
+       WHERE v.is_active AND i.low_stock_threshold > 0 AND i.on_hand - i.reserved <= i.low_stock_threshold
+         AND i.low_stock_alerted_at IS NULL FOR UPDATE OF i`
+    );
+    if (!rows.length) return { alerted: 0 };
+    const adminEmail = (await services.settings.get("notifications", tx)).adminEmail;
+    if (adminEmail) {
+      const business = await services.settings.get("business", tx);
+      await enqueueEmail(tx, Object.assign(templates.lowStock(business, rows), { to: adminEmail }));
+    }
+    await tx.query("UPDATE inventory SET low_stock_alerted_at = now() WHERE variant_id = ANY($1)", [rows.map(function (r) { return r.variant_id; })]);
+    return { alerted: rows.length };
+  });
+}
 
 // Periodic background work. Each job takes a database advisory lock, so only
 // one app instance runs it at a time. Returns a stop() function.
@@ -9,6 +32,8 @@ function startJobs(services, overrides) {
   const jobs = Object.assign({
     expireUnpaidOrders: { everyMs: 60 * 1000, run: function () { return expireUnpaidOrders(services); } },
     sendEmails: { everyMs: 15 * 1000, run: function () { return processOutbox(services); } },
+    expireQuotes: { everyMs: 15 * 60 * 1000, run: function () { return expireQuotes(services); } },
+    lowStockAlerts: { everyMs: 15 * 60 * 1000, run: function () { return lowStockAlerts(services); } },
     purgeSessions: { everyMs: 60 * 60 * 1000, run: function () { return services.auth.deleteExpiredSessions(); } },
   }, services.extraJobs || {}, overrides || {});
 
@@ -49,4 +74,4 @@ function startJobs(services, overrides) {
   };
 }
 
-module.exports = { startJobs };
+module.exports = { startJobs, lowStockAlerts };

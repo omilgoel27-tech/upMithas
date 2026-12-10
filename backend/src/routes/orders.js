@@ -4,6 +4,7 @@ const { RequestError, asyncRoute } = require("../errors");
 const { requireObject, validateAddress, optionalText, postalCodePattern } = require("../validation");
 const { validPaymentSignature } = require("../payments/razorpay");
 const orders = require("../services/orders");
+const fulfilment = require("../services/fulfilment");
 
 function orderRoutes(deps) {
   const db = deps.db;
@@ -132,6 +133,14 @@ function orderRoutes(deps) {
     const updated = await db.one("SELECT * FROM orders WHERE id = $1", [order.id]);
     response.json({ order: await orders.customerOrderView(db, updated) });
   }, "Could not cancel order", "Could not cancel the order. Please try again."));
+
+  // Customer reports their bank transfer reference for an approved wholesale order.
+  router.post("/:orderNumber/bank-transfer", deps.limits.orderLookup, deps.auth.authenticate, asyncRoute(async function (request, response) {
+    const order = await loadOwnOrder(request);
+    if (!order) return response.status(404).json({ error: "Order not found." });
+    await fulfilment.submitBankTransfer(deps, order.id, request.body && request.body.reference);
+    response.json({ success: true, message: "Thank you. We will confirm your order once the payment is verified." });
+  }, "Could not record bank transfer", "Could not save your payment reference. Please try again."));
 
   return router;
 }
