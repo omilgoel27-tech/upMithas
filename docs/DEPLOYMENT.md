@@ -87,3 +87,25 @@ Optional: `GOOGLE_CLIENT_ID`, `SHIPPING_PROVIDER=shiprocket` plus the
 Deploy a new image, which applies new migrations at start. Never edit a
 migration that has been deployed; add a new file. Keep the previous image so
 you can roll back, but note that migrations are not rolled back automatically.
+
+## Render (prepared, not created)
+
+`render.yaml` at the repo root describes the whole setup: a Singapore web
+service plus a Singapore PostgreSQL that is reachable only from inside Render.
+Applying it creates paid resources, so it waits for the owner's approval.
+
+1. Merge `feature/production-readiness` into `main` (or set `branch` in render.yaml).
+2. In Render (owner's account, with two-factor login on): New > Blueprint, pick
+   the fork, review the plan names (marked VERIFY) and the Singapore region.
+3. Enter the `sync: false` secrets when prompted: `PUBLIC_BASE_URL`, Razorpay
+   test keys and webhook secret, SMTP details, `EMAIL_FROM`, `GOOGLE_CLIENT_ID`.
+4. Apply. The first deploy runs migrations in the pre-deploy step. Wait for
+   `/healthz` to show as healthy.
+5. Set `PUBLIC_BASE_URL` to the actual https address, then redeploy.
+6. Follow "First start" above (create the admin account, fill in Settings).
+7. Open the admin dashboard and check that the IP shown is your own (TRUST_PROXY).
+8. Add the Razorpay test webhook pointing at `https://<address>/api/webhooks/razorpay`.
+9. Database > Recovery: create a logical export and practise restoring it into a
+   local database. Repeat weekly and store exports encrypted off Render.
+10. Rollback: Dashboard > Deploys > choose an earlier deploy. The database is not
+    rolled back.

@@ -144,3 +144,23 @@ A startup migration on an old-schema database (no `user_id` column) was verified
 6. Shiprocket: verify the field names with test credentials and enable it after approval.
 7. Hosting and email provider set-up after approval. Restore-test the backups.
 8. Not built yet: GST tax invoices (PDF), SMS/WhatsApp notifications, admin two-factor login, product image upload (images are currently set by path or URL).
+
+## 2026-12-10: Render deployment preparation (nothing created or deployed)
+
+- **Research:** Render docs and pricing read on render.com (17 pages). Findings are in `docs/PROJECT_STATUS.md`.
+  - Unverified: the Blueprint plan-name keys, the default install command, and rootDir behaviour. Avoided by building from the repo root.
+- **Rehearsal** on a clean `git archive` with `NODE_ENV=production`:
+  - production install OK: 131 packages, 25 MB, no dev tools
+  - pre-deploy migrate on an empty database, twice: OK
+  - demo seed refuses to run; a missing `APP_SECRET` is refused
+  - server on port 10000: `/healthz`, `/readyz`, HSTS and caching headers OK
+  - SIGTERM: clean shutdown in 57 ms, exit 0
+- **Changes:**
+  - `render.yaml`: blueprint, not applied
+  - image cache headers (1 week; pages, scripts and API revalidate)
+  - the admin dashboard shows the request IP so TRUST_PROXY can be checked
+  - Render steps in `DEPLOYMENT.md`
+  - new `docs/PROJECT_STATUS.md`
+- **Architecture unchanged:** one web service serves frontend and API; one database.
+- **Tests:** 129 pass (one new caching test).
+- **Decision:** native Node runtime rather than Docker on Render. It is simpler, reads `.nvmrc` and needs no image build. The Dockerfile stays as a portable alternative and is still unbuilt.
