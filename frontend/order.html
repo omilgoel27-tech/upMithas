@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your order - UP Mithas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          background: "#fdf9f4",
+          primary: "#421904",
+          secondary: "#875300",
+          outline: "#85736d",
+          error: "#ba1a1a",
+          "on-surface-variant": "#52443e",
+          "surface-container-low": "#f7f3ee"
+        },
+        fontFamily: {
+          "body-md": ["Work Sans"],
+          "headline-md": ['"Source Serif 4"'],
+          "headline-sm": ['"Source Serif 4"']
+        },
+        fontSize: {
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-md": ["32px", { lineHeight: "40px", fontWeight: "600" }],
+          "headline-sm": ["24px", { lineHeight: "32px", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script>
+<link rel="stylesheet" href="custom.css"/>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col">
+<header class="bg-background border-b border-primary/15">
+  <nav class="max-w-5xl mx-auto flex items-center justify-between px-4 py-5">
+    <a class="font-headline-md text-2xl text-primary" href="index.html">UP Mithas</a>
+    <div class="flex gap-6"><a class="text-primary hover:text-secondary" href="account.html">Account</a><a class="text-primary hover:text-secondary" href="shop.html">Shop</a></div>
+  </nav>
+</header>
+<main class="flex-grow max-w-3xl w-full mx-auto px-4 py-10 md:py-16">
+  <p id="order-loading" class="text-on-surface-variant">Loading your order...</p>
+  <p id="order-error" class="hidden text-error"></p>
+  <section id="order-view" class="hidden space-y-6">
+    <div>
+      <p class="text-secondary uppercase tracking-widest text-xs font-semibold mb-2">Order</p>
+      <h1 id="order-number" class="font-headline-md text-3xl text-primary"></h1>
+      <p id="order-status" class="mt-2 text-lg"></p>
+      <p id="order-note" class="mt-1 text-sm text-on-surface-variant"></p>
+    </div>
+    <div id="order-actions" class="flex flex-wrap gap-3"></div>
+    <form id="bank-transfer-form" class="hidden bg-white rounded-xl border border-primary/10 p-6 space-y-3">
+      <h2 class="font-headline-sm text-xl text-primary">Paid by bank transfer?</h2>
+      <p class="text-sm text-on-surface-variant">Enter the transaction reference (UTR) from your bank. We will confirm your order once the payment is verified.</p>
+      <label class="block text-sm font-medium">Transaction reference (UTR)
+        <input name="reference" required maxlength="40" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+      </label>
+      <button class="bg-primary text-white px-5 py-3 rounded">Submit reference</button>
+    </form>
+    <div class="bg-white rounded-xl border border-primary/10 p-6">
+      <h2 class="font-headline-sm text-xl text-primary mb-3">Items</h2>
+      <ul id="order-items" class="divide-y divide-primary/10"></ul>
+      <dl id="order-totals" class="mt-4 space-y-1 text-sm"></dl>
+    </div>
+    <div id="order-shipping" class="bg-white rounded-xl border border-primary/10 p-6">
+      <h2 class="font-headline-sm text-xl text-primary mb-3">Delivery</h2>
+      <p id="order-address" class="text-sm whitespace-pre-line"></p>
+      <div id="order-tracking" class="mt-4 text-sm"></div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 bg-primary text-white px-6 py-3 rounded shadow-lg z-50 text-sm font-medium"></div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="main.js"></script>
+<script src="order.js"></script>
+</body>
+</html>

@@ -17,6 +17,14 @@ function catalogRoutes(deps) {
     response.json({ categories: await catalog.listCategories(deps.db) });
   }, "Could not load categories", "Could not load categories. Please try again."));
 
+  // Public business details and policies for the footer and policy pages.
+  router.get("/site-info", asyncRoute(async function (_request, response) {
+    const business = await deps.settings.get("business");
+    const policies = await deps.settings.get("policies");
+    response.set("Cache-Control", "public, max-age=300");
+    response.json({ business: business, policies: policies });
+  }));
+
   return router;
 }
 

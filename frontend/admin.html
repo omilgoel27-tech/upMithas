@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Admin - UP Mithas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          background: "#fdf9f4",
+          primary: "#421904",
+          secondary: "#875300",
+          outline: "#85736d",
+          error: "#ba1a1a",
+          "on-surface-variant": "#52443e",
+          "surface-container-low": "#f7f3ee"
+        },
+        fontFamily: {
+          "body-md": ["Work Sans"],
+          "headline-md": ['"Source Serif 4"'],
+          "headline-sm": ['"Source Serif 4"']
+        },
+        fontSize: {
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-md": ["32px", { lineHeight: "40px", fontWeight: "600" }],
+          "headline-sm": ["24px", { lineHeight: "32px", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script>
+<link rel="stylesheet" href="custom.css"/>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen">
+<header class="bg-primary text-white">
+  <nav class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <a class="font-headline-md text-xl" href="index.html">UP Mithas admin</a>
+    <div id="admin-tabs" class="flex flex-wrap gap-2 text-sm"></div>
+    <span id="admin-user" class="text-xs opacity-80"></span>
+  </nav>
+</header>
+<main class="max-w-7xl mx-auto px-4 py-8">
+  <p id="admin-message" class="hidden mb-4 rounded border p-3 text-sm" role="status"></p>
+  <div id="admin-view"></div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -45,7 +45,9 @@
   </nav>
 </header>
 <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-10 md:py-16">
-  <section id="auth-view" class="max-w-xl mx-auto bg-white rounded-xl border border-primary/10 shadow-sm p-6 md:p-10">
+  <p id="page-notice" class="hidden max-w-xl mx-auto mb-6 rounded border p-4 text-sm" role="status"></p>
+
+  <section id="auth-view" class="hidden max-w-xl mx-auto bg-white rounded-xl border border-primary/10 shadow-sm p-6 md:p-10">
     <p class="text-secondary uppercase tracking-widest text-xs font-semibold mb-2">Customer account</p>
     <h1 id="auth-title" class="font-headline-md text-3xl text-primary mb-2">Welcome back</h1>
     <p id="auth-description" class="text-on-surface-variant mb-7">Sign in to manage your profile and orders.</p>
@@ -56,29 +58,50 @@
       <label class="block text-sm font-medium">Email
         <input name="email" type="email" autocomplete="email" required maxlength="254" class="mt-1 w-full rounded border border-outline/50 p-3"/>
       </label>
-      <label class="block text-sm font-medium">Password
+      <label id="password-field" class="block text-sm font-medium">Password
         <input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" class="mt-1 w-full rounded border border-outline/50 p-3"/>
         <span id="password-hint" class="hidden mt-1 block text-xs text-on-surface-variant">Use at least 10 characters.</span>
       </label>
       <p id="auth-error" class="hidden text-sm text-error" role="alert"></p>
       <button id="auth-submit" class="w-full bg-primary text-white rounded py-3 font-semibold hover:bg-primary/90" type="submit">Sign in</button>
+      <button id="forgot-toggle" class="w-full text-sm text-secondary underline" type="button">Forgot your password?</button>
     </form>
-    <div class="my-6 flex items-center gap-3 text-xs text-on-surface-variant"><span class="h-px flex-1 bg-primary/15"></span>OR<span class="h-px flex-1 bg-primary/15"></span></div>
-    <div id="google-button" class="flex justify-center"></div>
-    <p id="google-unconfigured" class="hidden text-center text-xs text-on-surface-variant">Google sign-in is unavailable until GOOGLE_CLIENT_ID is configured.</p>
+    <div id="google-area">
+      <div class="my-6 flex items-center gap-3 text-xs text-on-surface-variant"><span class="h-px flex-1 bg-primary/15"></span>OR<span class="h-px flex-1 bg-primary/15"></span></div>
+      <div id="google-button" class="flex justify-center"></div>
+      <p id="google-unconfigured" class="hidden text-center text-xs text-on-surface-variant">Google sign-in is not available yet.</p>
+    </div>
     <p class="mt-6 text-center text-sm text-on-surface-variant">
       <span id="toggle-prompt">New to UP Mithas?</span>
       <button id="auth-toggle" class="ml-1 text-secondary underline font-semibold" type="button">Create an account</button>
     </p>
   </section>
 
-  <section id="account-view" class="hidden">
-    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+  <section id="reset-view" class="hidden max-w-xl mx-auto bg-white rounded-xl border border-primary/10 shadow-sm p-6 md:p-10">
+    <h1 class="font-headline-md text-3xl text-primary mb-4">Choose a new password</h1>
+    <form id="reset-form" class="space-y-4">
+      <label class="block text-sm font-medium">New password
+        <input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+        <span class="mt-1 block text-xs text-on-surface-variant">Use at least 10 characters. You will be signed out on other devices.</span>
+      </label>
+      <p id="reset-error" class="hidden text-sm text-error" role="alert"></p>
+      <button class="w-full bg-primary text-white rounded py-3 font-semibold" type="submit">Save new password</button>
+    </form>
+  </section>
+
+  <section id="account-view" class="hidden space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
       <div>
         <p class="text-secondary uppercase tracking-widest text-xs font-semibold mb-2">Customer account</p>
         <h1 class="font-headline-md text-3xl md:text-4xl text-primary">Your account</h1>
       </div>
-      <button id="signout-button" class="border border-primary/30 text-primary rounded px-5 py-2 hover:bg-primary/5">Sign out</button>
+      <div class="flex gap-3">
+        <a id="admin-link" class="hidden border border-primary/30 text-primary rounded px-5 py-2 hover:bg-primary/5" href="admin.html">Admin</a>
+        <button id="signout-button" class="border border-primary/30 text-primary rounded px-5 py-2 hover:bg-primary/5">Sign out</button>
+      </div>
+    </div>
+    <div id="verify-banner" class="hidden rounded border border-secondary/40 bg-secondary/5 p-4 text-sm">
+      Please confirm your email address using the link we sent you. <button id="resend-verification" class="ml-1 underline text-secondary font-semibold" type="button">Send the link again</button>
     </div>
     <div class="grid md:grid-cols-2 gap-6">
       <section class="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
@@ -88,25 +111,25 @@
             <input name="name" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/>
           </label>
           <label class="block text-sm font-medium">Email
-            <input name="email" type="email" readonly class="mt-1 w-full rounded border border-outline/50 bg-surface-container-low p-3"/>
+            <input name="email" type="email" readonly class="mt-1 w-full rounded border border-outline/50 p-3 bg-surface-container-low"/>
           </label>
           <label class="block text-sm font-medium">Phone
             <input name="phone" type="tel" autocomplete="tel" class="mt-1 w-full rounded border border-outline/50 p-3"/>
           </label>
-          <label class="block text-sm font-medium">Delivery address
-            <textarea name="address" maxlength="250" rows="2" class="mt-1 w-full rounded border border-outline/50 p-3"></textarea>
+          <label class="block text-sm font-medium">Account type
+            <select name="customerType" class="mt-1 w-full rounded border border-outline/50 p-3 bg-white">
+              <option value="individual">Individual</option>
+              <option value="business">Business</option>
+            </select>
           </label>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block text-sm font-medium">City / district
-              <input name="city" maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+          <div id="business-fields" class="hidden space-y-4">
+            <label class="block text-sm font-medium">Company name
+              <input name="companyName" maxlength="150" class="mt-1 w-full rounded border border-outline/50 p-3"/>
             </label>
-            <label class="block text-sm font-medium">State / UT
-              <input name="state" maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+            <label class="block text-sm font-medium">GSTIN (optional)
+              <input name="gstin" maxlength="15" class="mt-1 w-full rounded border border-outline/50 p-3 uppercase"/>
             </label>
           </div>
-          <label class="block text-sm font-medium">PIN code
-            <input name="postalCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="mt-1 w-full rounded border border-outline/50 p-3"/>
-          </label>
           <p id="profile-message" class="hidden text-sm" role="status"></p>
           <button class="bg-primary text-white rounded px-5 py-3 font-semibold hover:bg-primary/90" type="submit">Save profile</button>
         </form>
@@ -118,8 +141,57 @@
         </div>
       </section>
     </div>
+
+    <section id="quotes-section" class="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
+      <h2 class="font-headline-sm text-2xl text-primary mb-2">Wholesale quotations</h2>
+      <p class="text-sm text-on-surface-variant mb-5">Quotations we send to your email address appear here. <a class="text-secondary underline" href="wholesale.html">Request a quotation</a></p>
+      <div id="quotes-list" class="space-y-4"></div>
+    </section>
+
+    <section class="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="font-headline-sm text-2xl text-primary">Saved addresses</h2>
+        <button id="add-address" class="text-secondary underline text-sm font-semibold" type="button">Add an address</button>
+      </div>
+      <div id="addresses-list" class="grid sm:grid-cols-2 gap-4"></div>
+      <form id="address-form" class="hidden mt-6 grid sm:grid-cols-2 gap-4">
+        <input type="hidden" name="id"/>
+        <label class="block text-sm font-medium">Label (optional)<input name="label" maxlength="50" placeholder="Home, Office..." class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium">Name<input name="name" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium">Phone<input name="phone" required type="tel" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium">PIN code<input name="postalCode" required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium sm:col-span-2">Address<input name="line1" required maxlength="250" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium sm:col-span-2">Address line 2 (optional)<input name="line2" maxlength="250" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium">City / district<input name="city" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="block text-sm font-medium">State / UT<input name="state" required maxlength="100" class="mt-1 w-full rounded border border-outline/50 p-3"/></label>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="isDefault"/> Use as my default address</label>
+        <p id="address-message" class="hidden text-sm sm:col-span-2" role="status"></p>
+        <div class="flex gap-3 sm:col-span-2">
+          <button class="bg-primary text-white rounded px-5 py-3 font-semibold" type="submit">Save address</button>
+          <button id="address-cancel" class="border border-primary/30 text-primary rounded px-5 py-3" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
+      <h2 class="font-headline-sm text-2xl text-primary mb-5">Security</h2>
+      <form id="password-form" class="grid sm:grid-cols-2 gap-4 max-w-2xl">
+        <label id="current-password-field" class="block text-sm font-medium">Current password
+          <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+        </label>
+        <label class="block text-sm font-medium">New password
+          <input name="newPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128" class="mt-1 w-full rounded border border-outline/50 p-3"/>
+        </label>
+        <p id="password-message" class="hidden text-sm sm:col-span-2" role="status"></p>
+        <div class="flex flex-wrap gap-3 sm:col-span-2">
+          <button id="password-submit" class="bg-primary text-white rounded px-5 py-3 font-semibold" type="submit">Change password</button>
+          <button id="signout-all" class="border border-primary/30 text-primary rounded px-5 py-3" type="button">Sign out on all devices</button>
+        </div>
+      </form>
+    </section>
   </section>
 </main>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="account.js"></script>
 </body>
 </html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Information - UP Mithas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          background: "#fdf9f4",
+          primary: "#421904",
+          secondary: "#875300",
+          outline: "#85736d",
+          error: "#ba1a1a",
+          "on-surface-variant": "#52443e",
+          "surface-container-low": "#f7f3ee"
+        },
+        fontFamily: {
+          "body-md": ["Work Sans"],
+          "headline-md": ['"Source Serif 4"'],
+          "headline-sm": ['"Source Serif 4"']
+        },
+        fontSize: {
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-md": ["32px", { lineHeight: "40px", fontWeight: "600" }],
+          "headline-sm": ["24px", { lineHeight: "32px", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script>
+<link rel="stylesheet" href="custom.css"/>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col">
+<header class="bg-background border-b border-primary/15">
+  <nav class="max-w-5xl mx-auto flex items-center justify-between px-4 py-5">
+    <a class="font-headline-md text-2xl text-primary" href="index.html">UP Mithas</a>
+    <a class="text-primary hover:text-secondary" href="shop.html">Shop</a>
+  </nav>
+</header>
+<main class="flex-grow max-w-3xl w-full mx-auto px-4 py-10 md:py-16">
+  <h1 id="policy-title" class="font-headline-md text-3xl text-primary mb-6"></h1>
+  <div id="policy-body" class="space-y-4 leading-relaxed"></div>
+  <section id="business-details" class="mt-10 bg-white rounded-xl border border-primary/10 p-6 text-sm space-y-1"></section>
+  <nav class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+    <a class="text-secondary" href="policy.html?page=privacy">Privacy policy</a>
+    <a class="text-secondary" href="policy.html?page=terms">Terms &amp; conditions</a>
+    <a class="text-secondary" href="policy.html?page=shipping">Shipping policy</a>
+    <a class="text-secondary" href="policy.html?page=refunds">Cancellations &amp; refunds</a>
+    <a class="text-secondary" href="policy.html?page=contact">Contact us</a>
+  </nav>
+</main>
+<script src="policy.js"></script>
+</body>
+</html>

@@ -49,6 +49,13 @@ const defaults = Object.freeze({
   notifications: {
     adminEmail: "",
   },
+  // Policy texts shown on the website. Written or approved by the owner.
+  policies: {
+    privacy: "",
+    terms: "",
+    shipping: "",
+    refunds: "",
+  },
 });
 
 // Allowed value types per key, used to validate admin updates.
@@ -88,7 +95,7 @@ function createSettings(db) {
       if (expected === "number" && (!Number.isInteger(value) || value < 0)) {
         throw new RequestError(key + "." + field + " must be a whole number of 0 or more.");
       }
-      if (expected === "string" && value.length > 2000) throw new RequestError(key + "." + field + " is too long.");
+      if (expected === "string" && value.length > (key === "policies" ? 50000 : 2000)) throw new RequestError(key + "." + field + " is too long.");
       current[field] = expected === "string" ? value.trim() : value;
     });
     await (executor || db).query(
@@ -107,6 +114,7 @@ function missingBusinessDetails(all) {
   const required = [
     ["business", "legalName"], ["business", "gstin"], ["business", "fssaiLicence"], ["business", "registeredAddress"],
     ["business", "supportEmail"], ["business", "supportPhone"], ["shipping", "pickupPostalCode"],
+    ["policies", "privacy"], ["policies", "terms"], ["policies", "shipping"], ["policies", "refunds"],
   ];
   return required.filter(function (pair) { return !all[pair[0]][pair[1]]; }).map(function (pair) { return pair.join("."); });
 }
