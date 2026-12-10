@@ -6,12 +6,21 @@ const { RequestError, sendError } = require("../errors");
 const { requireAuth, passwordHash, publicUser } = require("../auth");
 const { requireObject, requireText, optionalText, normalizeEmail, phonePattern, postalCodePattern } = require("../validation");
 
+// Verifies a Google Identity Services ID token and returns its claims.
+function defaultGoogleVerifier() {
+  const client = new OAuth2Client();
+  return async function (credential, clientId) {
+    const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId });
+    return ticket.getPayload();
+  };
+}
+
 function authRoutes(deps) {
   const db = deps.db;
   const auth = deps.auth;
   const config = deps.config;
   const limits = deps.limits;
-  const googleOAuthClient = new OAuth2Client();
+  const verifyGoogleCredential = deps.verifyGoogleCredential || defaultGoogleVerifier();
   const router = express.Router();
 
   router.get("/config", function (_request, response) {
@@ -79,13 +88,12 @@ function authRoutes(deps) {
         throw new RequestError("Google sign-in could not be completed.");
       }
 
-      let ticket;
+      let claims;
       try {
-        ticket = await googleOAuthClient.verifyIdToken({ idToken: credential, audience: clientId });
+        claims = await verifyGoogleCredential(credential, clientId);
       } catch (_verificationError) {
         return response.status(401).json({ error: "Google sign-in could not be verified. Please try again." });
       }
-      const claims = ticket.getPayload();
       if (!claims || typeof claims.sub !== "string" || claims.email_verified !== true) {
         return response.status(401).json({ error: "Google could not verify this email address." });
       }
@@ -100,10 +108,31 @@ function authRoutes(deps) {
           return response.status(409).json({ error: "This email is already linked to another Google account." });
         }
         if (user) {
-          await db.run("UPDATE users SET google_sub = ? WHERE id = ?", [claims.sub, user.id]);
+          // Google has proved this person controls the email address. If the
+          // existing account has a password but its email was never verified,
+          // whoever set that password may not own the address (account
+          // pre-hijacking), so the password and all its sessions are removed.
+          // The owner can set a new password later through password reset.
+          const unverifiedPassword = Boolean(user.password_hash) && !user.email_verified_at;
+          if (unverifiedPassword) {
+            await db.run(
+              `UPDATE users SET google_sub = ?, email_verified_at = CURRENT_TIMESTAMP,
+               password_salt = NULL, password_hash = NULL WHERE id = ?`,
+              [claims.sub, user.id]
+            );
+            await db.run("DELETE FROM auth_sessions WHERE user_id = ?", [user.id]);
+          } else {
+            await db.run(
+              "UPDATE users SET google_sub = ?, email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP) WHERE id = ?",
+              [claims.sub, user.id]
+            );
+          }
           user = await db.get("SELECT * FROM users WHERE id = ?", [user.id]);
         } else {
-          const result = await db.run("INSERT INTO users (name, email, google_sub) VALUES (?, ?, ?)", [name, email, claims.sub]);
+          const result = await db.run(
+            "INSERT INTO users (name, email, google_sub, email_verified_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
+            [name, email, claims.sub]
+          );
           user = await db.get("SELECT * FROM users WHERE id = ?", [result.lastID]);
         }
       }

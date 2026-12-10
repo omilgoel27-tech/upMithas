@@ -37,6 +37,7 @@ function createApp(deps) {
     config: config,
     auth: auth,
     limits: deps.limits || createRateLimits(config),
+    verifyGoogleCredential: deps.verifyGoogleCredential,
     razorpay: deps.razorpay !== undefined ? deps.razorpay : createRazorpayGateway(config.razorpay),
   };
 

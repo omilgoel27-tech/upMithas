@@ -16,6 +16,7 @@ const schema = `
     city TEXT NOT NULL DEFAULT '',
     state TEXT NOT NULL DEFAULT '',
     postal_code TEXT NOT NULL DEFAULT '',
+    email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -136,6 +137,14 @@ async function initializeDatabase(db) {
   if (!hasUserId) {
     await step("Could not add customer account support to the checkout database:", function () {
       return db.run("ALTER TABLE checkout_orders ADD COLUMN user_id INTEGER REFERENCES users(id)");
+    });
+  }
+  const userColumns = await step("Could not inspect the users table:", function () {
+    return db.all("PRAGMA table_info(users)");
+  });
+  if (!userColumns.some(function (column) { return column.name === "email_verified_at"; })) {
+    await step("Could not add email verification support:", function () {
+      return db.run("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
     });
   }
   await step("Could not index customer orders:", function () {
